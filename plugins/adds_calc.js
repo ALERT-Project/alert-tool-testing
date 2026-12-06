@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="adds-calc-content">
                         <label class="adds-calc-label">Airway</label>
                         <div class="quick-chip-group">
-                            <button type="button" class="quick-calc calc-airway-chip" data-airway="patent">Patent</button>
+                            <button type="button" class="quick-calc calc-airway-chip active" data-airway="patent">Patent</button>
                             <button type="button" class="quick-calc calc-airway-chip" data-airway="other">Other</button>
                         </div>
                         <input type="text" id="calc_airway_other" placeholder="e.g. trache" class="adds-calc-input" hidden>
@@ -443,6 +443,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Airway: written straight into A-E and kept out of runCalc, so choosing an airway never
     // writes an ADDS score on its own.
     const airwayOther = document.getElementById('calc_airway_other');
+    // Patent starts selected so the usual answer costs no click. It is written to the A line
+    // only once the calculator is used for obs, and only into an empty A line: a note nobody
+    // took obs for must not say the airway was assessed, and a trache already named stays.
+    let airwayDefaultWritten = false;
     const setAirwayChip = (which) => {
         document.querySelectorAll('.calc-airway-chip').forEach(b =>
             b.classList.toggle('active', b.dataset.airway === which));
@@ -451,6 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
             setAirwayChip(btn.dataset.airway);
+            airwayDefaultWritten = true;
             if (btn.dataset.airway === 'patent') {
                 if (airwayOther) { airwayOther.value = ''; airwayOther.hidden = true; }
                 syncVal('airway_a', 'Patent');
@@ -471,7 +476,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('resetAddsCalc', () => {
         inputs.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         if (airwayOther) { airwayOther.value = ''; airwayOther.hidden = true; }
-        setAirwayChip(null);
+        setAirwayChip('patent');
+        airwayDefaultWritten = false;
         const r = document.querySelector('input[name="calc_o2_mode"][value="std"]');
         if (r) r.checked = true;
         document.querySelectorAll('#calc_avpu .select-btn').forEach(b => b.classList.remove('active'));
@@ -654,6 +660,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // had typed or imported. Nothing entered here means nothing to say about the score.
         const calcHasEntry = [rr, spo2, o2Val, sbp, dbp, hr, temp].some(v => String(v || '').trim() !== '')
             || avpu !== 'A';
+        if (calcHasEntry && !airwayDefaultWritten) {
+            airwayDefaultWritten = true;
+            const airwayEl = document.getElementById('airway_a');
+            const patentSelected = document.querySelector('.calc-airway-chip.active')?.dataset.airway === 'patent';
+            if (airwayEl && patentSelected && !airwayEl.value.trim()) syncVal('airway_a', 'Patent');
+        }
         if (mainAdds && !manualAdds && calcHasEntry) {
             mainAdds.value = total;
             mainAdds.dispatchEvent(new Event('input'));

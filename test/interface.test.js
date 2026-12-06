@@ -377,8 +377,35 @@ test('the ADDS calculator Airway chips fill the A line and score nothing', async
     document.dispatchEvent(new window.Event('resetAddsCalc'));
     assert.equal(document.getElementById('calc_airway_other').value, '');
     assert.ok(document.getElementById('calc_airway_other').hidden);
-    assert.equal(document.querySelectorAll('.calc-airway-chip.active').length, 0);
+    assert.deepEqual([...document.querySelectorAll('.calc-airway-chip.active')].map(b => b.dataset.airway),
+        ['patent'], 'reset goes back to Patent selected');
     close();
+});
+
+test('the calculator starts on Patent and writes it only once obs are entered', async () => {
+    const { window, document, close } = await loadTool();
+    assert.ok(document.querySelector('.calc-airway-chip[data-airway="patent"]').classList.contains('active'));
+    await tick(window);
+    assert.equal(document.getElementById('airway_a').value, '', 'no obs taken, no airway claimed');
+
+    type(window, 'calc_rr', '15-20');
+    await tick(window);
+    assert.equal(document.getElementById('airway_a').value, 'Patent');
+
+    // Cleared by hand after that, it stays cleared.
+    type(window, 'airway_a', '');
+    type(window, 'calc_hr', '80');
+    await tick(window);
+    assert.equal(document.getElementById('airway_a').value, '');
+    close();
+
+    // An airway already named is not overwritten by the default.
+    const t2 = await loadTool();
+    type(t2.window, 'airway_a', 'Laryngectomy');
+    type(t2.window, 'calc_rr', '15-20');
+    await tick(t2.window);
+    assert.equal(t2.document.getElementById('airway_a').value, 'Laryngectomy');
+    t2.close();
 });
 
 test('a manual category selection is not annotated in the DMR note', async () => {
