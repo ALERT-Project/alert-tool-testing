@@ -568,7 +568,7 @@ function initialize() {
                 });
             } else if (lowerVal.includes('np') || lowerVal.includes('nasal') || lowerVal.includes('prong')) {
                 selectedMode = 'NP';
-                const flowMatch = val.match(/(\d+)/);
+                const flowMatch = val.match(/(\d+(?:\.\d+)?)/);
                 if (flowMatch) selectedFlow = flowMatch[1];
             } else if (lowerVal.includes('niv')) {
                 selectedMode = 'NIV';

@@ -323,6 +323,64 @@ test('2L nasal prongs scores on the ADDS calculator', async () => {
     close();
 });
 
+test('1.5L nasal prongs is read as 1.5L, not 1L, from either chip', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '.quick-select[data-target="b_device"][data-value="1.5LNP"]');
+    await tick(window);
+    assert.equal(document.getElementById('b_device').value, '1.5LNP');
+    assert.equal(document.getElementById('npFlow').value, '1.5');
+    assert.equal(document.querySelector('#seg_resp_concern .seg-btn.active'), null,
+        'low-flow prongs do not open the respiratory gate');
+    close();
+
+    const t2 = await loadTool();
+    click(t2.window, '.o2-chip[data-val="1.5LNP"]');
+    await tick(t2.window);
+    assert.equal(String(t2.document.getElementById('score_o2').innerText), '0');
+    assert.equal(t2.document.getElementById('npFlow').value, '1.5');
+    t2.close();
+});
+
+test('nasal prongs chosen in the gate are written into A-E as xxLNP', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#oxMod .select-btn[data-value="NP"]');
+    type(window, 'npFlow', '2');
+    await tick(window);
+    assert.equal(document.getElementById('b_device').value, '2LNP');
+    close();
+});
+
+test('the ADDS calculator Airway chips fill the A line and score nothing', async () => {
+    const { window, document, close } = await loadTool();
+    type(window, 'ptName', 'ABC');
+    click(window, '.calc-airway-chip[data-airway="patent"]');
+    await tick(window);
+    assert.equal(document.getElementById('airway_a').value, 'Patent');
+    assert.equal(document.getElementById('adds').value, '', 'an airway alone writes no ADDS');
+    assert.ok(document.getElementById('calc_airway_other').hidden);
+
+    click(window, '.calc-airway-chip[data-airway="other"]');
+    assert.equal(document.getElementById('calc_airway_other').hidden, false);
+    type(window, 'calc_airway_other', 'Trache');
+    await tick(window);
+    // Typing trache sets the oxygen mode, as typing it into A-E does, and that names it in full.
+    assert.ok(document.querySelector('#oxMod .select-btn[data-value="Trache"]').classList.contains('active'));
+    assert.equal(document.getElementById('airway_a').value, 'Tracheostomy');
+    type(window, 'calc_airway_other', 'Trache 8.0 cuffed');
+    await tick(window);
+    assert.equal(document.getElementById('airway_a').value, 'Trache 8.0 cuffed', 'the clinician\'s own words win');
+
+    generateNote(window);
+    await tick(window);
+    assert.match(document.getElementById('summary').value, /^A: Trache 8\.0 cuffed$/m);
+
+    document.dispatchEvent(new window.Event('resetAddsCalc'));
+    assert.equal(document.getElementById('calc_airway_other').value, '');
+    assert.ok(document.getElementById('calc_airway_other').hidden);
+    assert.equal(document.querySelectorAll('.calc-airway-chip.active').length, 0);
+    close();
+});
+
 test('a manual category selection is not annotated in the DMR note', async () => {
     const { window, document, close } = await loadTool();
     type(window, 'ptName', 'ABC');

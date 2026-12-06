@@ -36,6 +36,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     justify-content: center !important;
                     transition: all 0.15s ease !important;
                 }
+                .calc-airway-chip.active {
+                    background: var(--accent) !important;
+                    border-color: var(--accent) !important;
+                    color: #fff !important;
+                }
+                #calc_airway_other { margin-top: 4px; }
                 .quick-calc:hover {
                     background: var(--line) !important;
                     color: var(--ink) !important;
@@ -201,6 +207,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 <button type="button" id="btnHideCalcTop" class="adds-calc-close" title="Close calculator">✕ Close</button>
             </div>
             
+            <!-- Airway is not part of ADDS and scores nothing. It is here so the A line of the
+                 DMR note can be filled from the same place as the obs below it. -->
+            <div class="calc-box">
+                <div class="adds-calc-row">
+                    <div class="adds-calc-content">
+                        <label class="adds-calc-label">Airway</label>
+                        <div class="quick-chip-group">
+                            <button type="button" class="quick-calc calc-airway-chip" data-airway="patent">Patent</button>
+                            <button type="button" class="quick-calc calc-airway-chip" data-airway="other">Other</button>
+                        </div>
+                        <input type="text" id="calc_airway_other" placeholder="e.g. trache" class="adds-calc-input" hidden>
+                    </div>
+                </div>
+            </div>
+
             <div class="calc-box">
                 <div class="adds-calc-row">
                     <div class="adds-calc-content">
@@ -247,6 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <input type="text" id="calc_o2_val" placeholder="Liters or %" class="adds-calc-input">
                         <div class="quick-chip-group">
                             <button class="quick-calc o2-chip" data-target="calc_o2_val" data-mode="std" data-val="RA">RA</button>
+                            <button class="quick-calc o2-chip" data-target="calc_o2_val" data-mode="std" data-val="1.5LNP">1.5LNP</button>
                             <button class="quick-calc o2-chip" data-target="calc_o2_val" data-mode="std" data-val="1LNP">1LNP</button>
                             <button class="quick-calc o2-chip" data-target="calc_o2_val" data-mode="std" data-val="2LNP">2LNP</button>
                             <button class="quick-calc o2-chip" data-target="calc_o2_val" data-mode="std" data-val="3LNP">3LNP</button>
@@ -418,6 +440,29 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Airway: written straight into A-E and kept out of runCalc, so choosing an airway never
+    // writes an ADDS score on its own.
+    const airwayOther = document.getElementById('calc_airway_other');
+    const setAirwayChip = (which) => {
+        document.querySelectorAll('.calc-airway-chip').forEach(b =>
+            b.classList.toggle('active', b.dataset.airway === which));
+    };
+    document.querySelectorAll('.calc-airway-chip').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            setAirwayChip(btn.dataset.airway);
+            if (btn.dataset.airway === 'patent') {
+                if (airwayOther) { airwayOther.value = ''; airwayOther.hidden = true; }
+                syncVal('airway_a', 'Patent');
+            } else if (airwayOther) {
+                airwayOther.hidden = false;
+                airwayOther.focus();
+                if (airwayOther.value.trim()) syncVal('airway_a', airwayOther.value);
+            }
+        });
+    });
+    if (airwayOther) airwayOther.addEventListener('input', () => syncVal('airway_a', airwayOther.value));
+
     // Switching MODS off hands the score back to the calculator. runCalc decides whether it has
     // anything to say - an unused calculator writes nothing, so the score stays empty.
     document.addEventListener('rerunAddsCalc', () => runCalc());
@@ -425,6 +470,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Reset Logic
     document.addEventListener('resetAddsCalc', () => {
         inputs.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        if (airwayOther) { airwayOther.value = ''; airwayOther.hidden = true; }
+        setAirwayChip(null);
         const r = document.querySelector('input[name="calc_o2_mode"][value="std"]');
         if (r) r.checked = true;
         document.querySelectorAll('#calc_avpu .select-btn').forEach(b => b.classList.remove('active'));
@@ -643,7 +690,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (lowerVal.includes('np') || lowerVal.includes('nasal')) {
                 selectedMode = 'NP';
                 // Extract flow for NP
-                const flowMatch = o2Val.match(/(\d+)/);
+                const flowMatch = o2Val.match(/(\d+(?:\.\d+)?)/);
                 if (flowMatch) selectedFlow = flowMatch[1];
             } else if (lowerVal.includes('niv')) {
                 selectedMode = 'NIV';

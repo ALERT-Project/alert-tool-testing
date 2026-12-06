@@ -1323,7 +1323,7 @@
       const mode = s.oxMod;
       let devStr = "";
       if (mode === "RA") devStr = "RA";
-      else if (mode === "NP") devStr = `NP ${s.npFlow || ""}L`;
+      else if (mode === "NP") devStr = s.npFlow ? `${s.npFlow}LNP` : "NP";
       else if (mode === "HFNP") devStr = `HFNP ${s.hfnpFio2 || ""}%/${s.hfnpFlow || ""}L`;
       else if (mode === "NIV") devStr = `NIV ${s.nivFio2 || ""}%`;
       oxDevInput.value = devStr;
@@ -3939,7 +3939,7 @@
           });
         } else if (lowerVal.includes("np") || lowerVal.includes("nasal") || lowerVal.includes("prong")) {
           selectedMode = "NP";
-          const flowMatch = val.match(/(\d+)/);
+          const flowMatch = val.match(/(\d+(?:\.\d+)?)/);
           if (flowMatch) selectedFlow = flowMatch[1];
         } else if (lowerVal.includes("niv")) {
           selectedMode = "NIV";

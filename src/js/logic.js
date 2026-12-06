@@ -259,7 +259,7 @@ function autofillDerivedFields(s) {
         const mode = s.oxMod;
         let devStr = '';
         if (mode === 'RA') devStr = 'RA';
-        else if (mode === 'NP') devStr = `NP ${s.npFlow || ''}L`;
+        else if (mode === 'NP') devStr = s.npFlow ? `${s.npFlow}LNP` : 'NP';
         else if (mode === 'HFNP') devStr = `HFNP ${s.hfnpFio2 || ''}%/${s.hfnpFlow || ''}L`;
         else if (mode === 'NIV') devStr = `NIV ${s.nivFio2 || ''}%`;
         oxDevInput.value = devStr;
