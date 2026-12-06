@@ -3162,3 +3162,107 @@ test('importing a note never offers Quick Review before 24 hours on the ward', a
     assert.equal(cat1.document.getElementById('quickReviewPrompt').style.display, 'flex', 'CAT 1 too, after 24 hours');
     cat1.close();
 });
+
+// --- Last night's numbers, and the readmitted patient ----------------------------------------
+
+test('an observation from the last note is shown for reference and carries nowhere', async () => {
+    const { window, document, close } = await loadTool();
+    await importNote(window, document, noteWith({ risks: ['- Tachycardia HR 118 (AF)', '- Awaiting dietitian review'] }));
+
+    const strip = document.getElementById('prev_obs_strip');
+    assert.ok(!strip.hidden, 'it is shown beside the risks');
+    assert.match(strip.textContent, /Last note.*Tachycardia HR 118 \(AF\)/, 'as it was written, labelled as the last note');
+    assert.ok(!/Tachycardia/.test(document.getElementById('scraped_issues_list').textContent),
+        'it is not on the risk list');
+    assert.match(document.getElementById('scraped_issues_list').textContent, /Awaiting dietitian review/,
+        'other lines still carry as before');
+    assert.equal(document.getElementById('catText').textContent, 'CAT 3', 'it does not reach the category');
+
+    generateNote(window);
+    await tick(window);
+    const note = document.getElementById('summary').value;
+    assert.ok(!/Tachycardia/.test(note), "and it does not reach tonight's note");
+    close();
+});
+
+test("tonight's observation is the only one the note states", async () => {
+    const { window, document, close } = await loadTool();
+    await importNote(window, document, noteWith({ risks: ['- Tachycardia HR 118'] }));
+    type(window, 'c_hr', '115');
+    await tick(window);
+
+    generateNote(window);
+    await tick(window);
+    const note = document.getElementById('summary').value;
+    assert.match(note, /Tachycardia HR 115/, "tonight's reading is the finding");
+    assert.ok(!/HR 118/.test(note), "last night's is not");
+    close();
+});
+
+test('a second import replaces the last note\'s observations', async () => {
+    const { window, document, close } = await loadTool();
+    await importNote(window, document, noteWith({ risks: ['- Hypotension SBP 85'] }));
+    assert.match(document.getElementById('prev_obs_strip').textContent, /SBP 85/);
+    await importNote(window, document, noteWith());
+    click(window, '#confirmImportOverwrite');
+    await tick(window, 900);
+    const strip = document.getElementById('prev_obs_strip');
+    assert.ok(strip.hidden && !/SBP 85/.test(strip.textContent), 'nothing from the first note is left behind');
+    close();
+});
+
+const fillIdentifiers = (window, document) => {
+    type(window, 'ptName', 'ABC');
+    type(window, 'ptMrn', '123');
+    type(window, 'reviewerInitials', 'XY');
+    document.getElementById('ptWard').value = '6B';
+    document.getElementById('ptWard').dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+
+test('a patient back from a second ICU admission is asked about, not upgraded', async () => {
+    const { window, document, close } = await loadTool();
+    fillIdentifiers(window, document);
+    type(window, 'ptAdmissionReason', 'Pericardial tamponade - readmitted to ICU after type A dissection repair');
+    await tick(window);
+
+    const region = document.getElementById('noticeRegion');
+    assert.match(region.textContent, /Possible ICU readmission/, 'the question is asked');
+    assert.equal(document.getElementById('catText').textContent, 'CAT 3', 'and nothing has been changed for them');
+
+    click(window, '[data-notice-action="readmit-cat1"]');
+    await tick(window);
+    assert.equal(document.getElementById('catText').textContent, 'CAT 1', 'one click raises it');
+    assert.ok(!/Possible ICU readmission/.test(region.textContent), 'and the question is answered');
+
+    generateNote(window);
+    await tick(window);
+    assert.match(document.getElementById('summary').value, /ICU readmission this admission/,
+        'the note says why the category is higher');
+    close();
+});
+
+test('keeping the category answers the question for that patient', async () => {
+    const { window, document, close } = await loadTool();
+    fillIdentifiers(window, document);
+    type(window, 'icuSummary', 'Bounced back to ICU overnight with fast AF');
+    await tick(window);
+    click(window, '[data-notice-action="readmit-keep"]');
+    await tick(window);
+    assert.equal(document.getElementById('catText').textContent, 'CAT 3');
+    type(window, 'quickNotes', 'reviewed again');
+    await tick(window);
+    assert.ok(!/Possible ICU readmission/.test(document.getElementById('noticeRegion').textContent),
+        'it is not asked a second time');
+    close();
+});
+
+test("the tool's own readmission heading, and a plain negative, ask nothing", async () => {
+    const { window, document, close } = await loadTool();
+    fillIdentifiers(window, document);
+    await importNote(window, document, noteWith());
+    type(window, 'quickNotes', 'No readmission to ICU required overnight');
+    await tick(window);
+    assert.ok(!/Possible ICU readmission/.test(document.getElementById('noticeRegion').textContent),
+        '"IDENTIFIED ICU READMISSION RISK FACTORS" and "no readmission" are not readmissions');
+    close();
+});

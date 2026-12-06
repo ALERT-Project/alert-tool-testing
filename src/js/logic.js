@@ -10,7 +10,8 @@ import { normalRanges } from './config.js';
 import {
     getState, isQuickReviewMode, initialQuickReviewRisks, quickReviewBaselineCaptured,
     setQuickReviewBaselineCaptured,
-    addActiveIssue, maybeToastNewRisk, reconcileAutoIssues, renderScrapedIssuesList, getUnreviewedScrapedCount, getScoringListRisks, getDeletedRiskKeys} from './state.js';
+    addActiveIssue, maybeToastNewRisk, reconcileAutoIssues, renderScrapedIssuesList, getUnreviewedScrapedCount, getScoringListRisks, getDeletedRiskKeys,
+    getIssuesForList} from './state.js';
 import {
     updateSidebarRiskBadges, maybeOfferQuickReview, refreshCategorySelect, showNewRiskAlert, updateRhythmNewVisibility,
     updateAgeMitigationUI, updateLosMitigationUI, renderQuickChips
@@ -234,6 +235,7 @@ export function computeAll() {
         const fu = $('followUpInstructions'); if (fu) fu.innerHTML = planHtml;
 
         checkCompleteness(s, countComorbs);
+        checkReadmissionNudge(s, cat);
         // What each gate was scoring, so that releasing one into the list can carry its
         // weight across rather than guessing at it.
         window._lastRiskEntries = riskEntries;
@@ -406,6 +408,62 @@ function updatePrevBloodsHint() {
     const hasPrev = window.prevBloods && Object.keys(window.prevBloods).length > 0;
     const hasCurrent = Object.keys(normalRanges).some(k => num($(`bl_${k}`)?.value) !== null);
     hint.hidden = hasPrev || !hasCurrent;
+}
+
+// --- ICU readmission nudge ---------------------------------------------------------------
+// A patient back on the ward after a second ICU admission has usually been in ICU for a long
+// time in total, but the LOS that reaches this form is often the last admission alone - a
+// 17-hour tamponade stay after eight days with a dissection was entered as "1 day" and scored
+// from there. Nobody filling the form reliably knows the earlier stay's length, so the tool
+// does not try to score it. It asks instead: this patient looks to have been back to ICU - are
+// they still unwell enough to warrant a higher category? A nudge to look closer, not a rule.
+//
+// Read from what the form already holds: the admission reason, the ICU summary, the quick notes
+// and both lists, which is where a previous reviewer's "had a readmission to ICU" arrives after
+// an import. The tool's own heading - "ICU readmission risk factors" - is in every note it
+// writes and is taken out first, as is a plain negative ("no readmission").
+const READMISSION_HINT = /\b(?:re-?admi(?:t|tted|ssion|ssions)|readmit\w*|bounced?[\s-]*back|(?:returned|went|came|back)\s+(?:back\s+)?to\s+icu|re-?explor\w*|(?:second|2nd)\s+icu)\b/i;
+const NOT_A_READMISSION = /\b(?:icu\s+)?readmission\s+risks?(?:\s+factors?)?\b|\b(?:no|nil|not|without|nil\s+further)\s+(?:icu\s+)?(?:re-?admi\w*|readmit\w*)/gi;
+
+// Answered once per patient. Keyed on the patient's identifiers rather than cleared with the
+// form, so the next patient gets their own question and this one is not asked twice.
+let readmissionNudgeAnsweredFor = null;
+
+export function mentionsIcuReadmission(texts) {
+    return texts.some(t => READMISSION_HINT.test(String(t || '').replace(NOT_A_READMISSION, ' ')));
+}
+
+function checkReadmissionNudge(s, cat) {
+    const patientKey = `${s.ptMrn || ''}|${s.ptName || ''}`;
+    const listTexts = ['risks', 'factors'].flatMap(l => getIssuesForList(l).map(i => i.text));
+    const hinted = mentionsIcuReadmission([s.ptAdmissionReason, s.icuSummary, s.quickNotes, ...listTexts]);
+
+    if (!hinted || cat?.id === 'red' || readmissionNudgeAnsweredFor === patientKey) {
+        clearNotice('readmission');
+        return;
+    }
+
+    const answer = (choice) => {
+        readmissionNudgeAnsweredFor = patientKey;
+        if (choice) {
+            $('override').value = choice;
+            // An upgrade with a reason puts the reason in the note as the finding behind it.
+            const note = $('overrideNote');
+            if (note && !note.value.trim()) note.value = 'ICU readmission this admission';
+        }
+        clearNotice('readmission');
+        computeAll();
+    };
+    const actions = [{ id: 'readmit-cat1', label: 'Raise to CAT 1', onClick: () => answer('red') }];
+    if (cat?.id === 'green') actions.push({ id: 'readmit-cat2', label: 'Raise to CAT 2', onClick: () => answer('amber') });
+    actions.push({ id: 'readmit-keep', label: `Keep ${cat?.text || 'category'}`, onClick: () => answer(null) });
+
+    setNotice('readmission', {
+        priority: NOTICE_PRIORITY.READMISSION,
+        tone: 'amber',
+        html: `<div class="notice-title">Possible ICU readmission - consider a higher category</div>`,
+        actions
+    });
 }
 
 export function checkCompleteness(s, comorbCount) {

@@ -227,6 +227,7 @@ function getVisibleActiveIssues() { return activeIssues.filter(i => !i.resolved 
 
 export function clearActiveIssues() {
     activeIssues = [];
+    previousObservations = [];
     toastedRiskKeys.clear();
     renderScrapedIssuesList();
 }
@@ -371,10 +372,40 @@ function renderChecksStrip() {
         checks.map(c => `<span class="checks-strip-item">${c.text}</span>`).join('');
 }
 
+// Observation risks from the last note, held apart from the lists. A tachycardia last night is
+// not a tachycardia tonight, so the line is shown beside the risks for reference and goes no
+// further - not onto the list, into the note, onto the handover line or into the category.
+// Tonight's obs raise their own line if it is still true.
+let previousObservations = [];
+
+export function setPreviousObservations(lines) {
+    previousObservations = (lines || []).map(String).filter(Boolean);
+    renderScrapedIssuesList();
+}
+
+function renderPreviousObservations() {
+    const strip = $('prev_obs_strip');
+    if (!strip) return;
+    strip.replaceChildren();
+    strip.hidden = !previousObservations.length;
+    if (!previousObservations.length) return;
+    const label = document.createElement('span');
+    label.className = 'checks-strip-label';
+    label.textContent = 'Last note';
+    strip.appendChild(label);
+    previousObservations.forEach(t => {
+        const item = document.createElement('span');
+        item.className = 'checks-strip-item';
+        item.textContent = t;
+        strip.appendChild(item);
+    });
+}
+
 export function renderScrapedIssuesList() {
     renderOneList('factors');
     renderOneList('risks');
     renderChecksStrip();
+    renderPreviousObservations();
 
     // The Readmission Risks card was hidden outside Quick Review by a blanket CSS rule, while
     // the importer went on staging carried risk lines into it and the note went on printing
@@ -387,7 +418,8 @@ export function renderScrapedIssuesList() {
     // beside them is the second place to record the same thing that Patient Factors was.
     const risksCard = $('scraped_risks_wrapper');
     if (risksCard) {
-        const holding = getIssuesForList('risks').length > 0 || getActiveChecks().length > 0;
+        const holding = getIssuesForList('risks').length > 0 || getActiveChecks().length > 0 ||
+            previousObservations.length > 0;
         risksCard.hidden = !isQuickReviewMode && !holding;
     }
 }

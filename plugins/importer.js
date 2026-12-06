@@ -682,6 +682,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el) el.textContent = '';
         });
 
+        // Replaced on every import, so a second note never inherits the first one's obs.
+        const previousObservations = [];
         if (risksSection && risksSection[1]) {
             const riskLines = sectionItems(risksSection[1]);
             if (riskLines.length > 0 && !riskLines[0].toLowerCase().includes('none identified')) {
@@ -706,6 +708,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     // The exception is one today's rules re-read from today's numbers - see
                     // NUMBER_DERIVED_RISK: they write their own mitigated line, in today's score.
                     const mitigatedLine = readCarriedLine(rawTxt);
+
+                    // An observation from the last note is shown for reference and goes no
+                    // further - see VITAL_SIGN_RISK in config.js. Last night's tachycardia is
+                    // not tonight's; tonight's obs raise their own line if it is still true.
+                    if (window.VITAL_SIGN_RISK?.test(mitigatedLine.text)) {
+                        previousObservations.push(mitigatedLine.text);
+                        return;
+                    }
+
                     if (mitigatedLine.mitigated) {
                         if (window.NUMBER_DERIVED_RISK?.test(mitigatedLine.text)) return;
                         if (window.addActiveIssue) {
@@ -738,6 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.renderScrapedIssuesList) window.renderScrapedIssuesList();
             }
         }
+        if (window.setPreviousObservations) window.setPreviousObservations(previousObservations);
 
         // --- 5b. PATIENT FACTORS ---
         // The other half of the round trip. Everything the previous reviewer put in the patient

@@ -125,6 +125,9 @@
   var TONE_CLASS = { red: "notice-red", amber: "notice-amber", info: "notice-info" };
   var NOTICE_PRIORITY = {
     NEW_RISK: 10,
+    // Above the import banner and the housekeeping notices: it is a question about how sick the
+    // patient is. Below a new red flag, which is a finding rather than a question.
+    READMISSION: 12,
     NON_STANDARD_IMPORT: 15,
     HANDOVER: 20,
     DISCHARGE: 30,
@@ -494,6 +497,7 @@
   ];
   var SELF_DERIVED_RISK = new RegExp([...DATE_DERIVED, ...NUMBER_DERIVED].join("|"), "i");
   var NUMBER_DERIVED_RISK = new RegExp(NUMBER_DERIVED.join("|"), "i");
+  var VITAL_SIGN_RISK = /^(?:(?:tachycardia|bradycardia) hr\b|hypotension sbp\b|(?:mild )?tachypn(?:o)?ea rr\b|bradypn(?:o)?ea rr\b|hypoxia spo2\b|spo2 \d|febrile \d|temp low\b|delayed capillary refill\b)/i;
   var FIELD_BACKED_FACTOR = /^(mobility|diet|nutrition|post icu syndrome|sleep|psychological issues|bowels|anticoagulation(?:\s*\/\s*vte)?|vte prophylaxis)\s*:/i;
   var GATE_RISK_ID = {
     seg_resp_concern: "seg_resp_concern",
@@ -1300,6 +1304,7 @@
       const fu = $("followUpInstructions");
       if (fu) fu.innerHTML = planHtml;
       checkCompleteness(s, countComorbs);
+      checkReadmissionNudge(s, cat);
       window._lastRiskEntries = riskEntries;
       window._lastRed = uniqueRed;
       window._lastAmber = uniqueAmber;
@@ -1434,6 +1439,40 @@
     const hasPrev = window.prevBloods && Object.keys(window.prevBloods).length > 0;
     const hasCurrent = Object.keys(normalRanges).some((k) => num($(`bl_${k}`)?.value) !== null);
     hint.hidden = hasPrev || !hasCurrent;
+  }
+  var READMISSION_HINT = /\b(?:re-?admi(?:t|tted|ssion|ssions)|readmit\w*|bounced?[\s-]*back|(?:returned|went|came|back)\s+(?:back\s+)?to\s+icu|re-?explor\w*|(?:second|2nd)\s+icu)\b/i;
+  var NOT_A_READMISSION = /\b(?:icu\s+)?readmission\s+risks?(?:\s+factors?)?\b|\b(?:no|nil|not|without|nil\s+further)\s+(?:icu\s+)?(?:re-?admi\w*|readmit\w*)/gi;
+  var readmissionNudgeAnsweredFor = null;
+  function mentionsIcuReadmission(texts) {
+    return texts.some((t) => READMISSION_HINT.test(String(t || "").replace(NOT_A_READMISSION, " ")));
+  }
+  function checkReadmissionNudge(s, cat) {
+    const patientKey = `${s.ptMrn || ""}|${s.ptName || ""}`;
+    const listTexts = ["risks", "factors"].flatMap((l) => getIssuesForList(l).map((i) => i.text));
+    const hinted = mentionsIcuReadmission([s.ptAdmissionReason, s.icuSummary, s.quickNotes, ...listTexts]);
+    if (!hinted || cat?.id === "red" || readmissionNudgeAnsweredFor === patientKey) {
+      clearNotice("readmission");
+      return;
+    }
+    const answer = (choice) => {
+      readmissionNudgeAnsweredFor = patientKey;
+      if (choice) {
+        $("override").value = choice;
+        const note = $("overrideNote");
+        if (note && !note.value.trim()) note.value = "ICU readmission this admission";
+      }
+      clearNotice("readmission");
+      computeAll();
+    };
+    const actions = [{ id: "readmit-cat1", label: "Raise to CAT 1", onClick: () => answer("red") }];
+    if (cat?.id === "green") actions.push({ id: "readmit-cat2", label: "Raise to CAT 2", onClick: () => answer("amber") });
+    actions.push({ id: "readmit-keep", label: `Keep ${cat?.text || "category"}`, onClick: () => answer(null) });
+    setNotice("readmission", {
+      priority: NOTICE_PRIORITY.READMISSION,
+      tone: "amber",
+      html: `<div class="notice-title">Possible ICU readmission - consider a higher category</div>`,
+      actions
+    });
   }
   function checkCompleteness(s, comorbCount) {
     const missing = [];
@@ -2686,6 +2725,7 @@
   }
   function clearActiveIssues() {
     activeIssues = [];
+    previousObservations = [];
     toastedRiskKeys.clear();
     renderScrapedIssuesList();
   }
@@ -2794,13 +2834,36 @@
     strip.hidden = false;
     strip.innerHTML = `<span class="checks-strip-label">Check</span>` + checks.map((c) => `<span class="checks-strip-item">${c.text}</span>`).join("");
   }
+  var previousObservations = [];
+  function setPreviousObservations(lines) {
+    previousObservations = (lines || []).map(String).filter(Boolean);
+    renderScrapedIssuesList();
+  }
+  function renderPreviousObservations() {
+    const strip = $("prev_obs_strip");
+    if (!strip) return;
+    strip.replaceChildren();
+    strip.hidden = !previousObservations.length;
+    if (!previousObservations.length) return;
+    const label = document.createElement("span");
+    label.className = "checks-strip-label";
+    label.textContent = "Last note";
+    strip.appendChild(label);
+    previousObservations.forEach((t) => {
+      const item = document.createElement("span");
+      item.className = "checks-strip-item";
+      item.textContent = t;
+      strip.appendChild(item);
+    });
+  }
   function renderScrapedIssuesList() {
     renderOneList("factors");
     renderOneList("risks");
     renderChecksStrip();
+    renderPreviousObservations();
     const risksCard = $("scraped_risks_wrapper");
     if (risksCard) {
-      const holding = getIssuesForList("risks").length > 0 || getActiveChecks().length > 0;
+      const holding = getIssuesForList("risks").length > 0 || getActiveChecks().length > 0 || previousObservations.length > 0;
       risksCard.hidden = !isQuickReviewMode && !holding;
     }
   }
@@ -3486,6 +3549,8 @@
     window.SELF_DERIVED_RISK = SELF_DERIVED_RISK;
     window.NUMBER_DERIVED_RISK = NUMBER_DERIVED_RISK;
     window.FIELD_BACKED_FACTOR = FIELD_BACKED_FACTOR;
+    window.VITAL_SIGN_RISK = VITAL_SIGN_RISK;
+    window.setPreviousObservations = setPreviousObservations;
     window.renderScrapedIssuesList = renderScrapedIssuesList;
     window.flagPreviousRecommendation = (detail) => {
       setNotice("handover", {

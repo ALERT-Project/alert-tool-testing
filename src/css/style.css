@@ -975,6 +975,8 @@ body.quick-review-active #alert_actions_section { margin-top: 12px; padding-top:
   padding: 2px 8px;
 }
 .scraped-issue-row.resolved .scraped-issue-note-tag { opacity: 0.6; }
+/* Last note's observations: reference only, so they read quieter than tonight's checks. */
+.prev-obs-strip .checks-strip-item { color: var(--muted); }
 
 /* Grid Spans */
 .col-1 { grid-column: span 1; }

@@ -26,6 +26,9 @@ const TONE_CLASS = { red: 'notice-red', amber: 'notice-amber', info: 'notice-inf
 // renumbering everything.
 export const NOTICE_PRIORITY = {
     NEW_RISK: 10,
+    // Above the import banner and the housekeeping notices: it is a question about how sick the
+    // patient is. Below a new red flag, which is a finding rather than a question.
+    READMISSION: 12,
     NON_STANDARD_IMPORT: 15,
     HANDOVER: 20,
     DISCHARGE: 30,

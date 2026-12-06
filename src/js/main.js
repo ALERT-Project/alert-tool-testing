@@ -7,12 +7,12 @@
 
 import { $, debounce, showToast, disableAutofill, timeHHMM } from './utils.js';
 import { setNotice, clearNotice, NOTICE_PRIORITY } from './notices.js';
-import { ACCORDION_KEY, staticInputs, segmentedInputs, toggleInputs, SELF_DERIVED_RISK, NUMBER_DERIVED_RISK, FIELD_BACKED_FACTOR} from './config.js';
+import { ACCORDION_KEY, staticInputs, segmentedInputs, toggleInputs, SELF_DERIVED_RISK, NUMBER_DERIVED_RISK, FIELD_BACKED_FACTOR, VITAL_SIGN_RISK} from './config.js';
 import {
     getState, saveState, loadState, restoreState, previousCategoryData, updateLastSaved,
     isQuickReviewMode, setQuickReviewDismissed, addActiveIssue, addManualIssue,
     getUnresolvedActiveIssues, getFactorsForNote, getRisksForNote, getChecksForNote,
-    renderScrapedIssuesList
+    renderScrapedIssuesList, setPreviousObservations
 } from './state.js';
 import { computeAll } from './logic.js';
 import { generateSummary, generateHandoverLine } from './summary.js';
@@ -66,6 +66,8 @@ function initialize() {
     window.SELF_DERIVED_RISK = SELF_DERIVED_RISK;
     window.NUMBER_DERIVED_RISK = NUMBER_DERIVED_RISK;
     window.FIELD_BACKED_FACTOR = FIELD_BACKED_FACTOR;
+    window.VITAL_SIGN_RISK = VITAL_SIGN_RISK;
+    window.setPreviousObservations = setPreviousObservations;
     window.renderScrapedIssuesList = renderScrapedIssuesList;
 
     // Deliberately narrow: the importer can raise a prompt about what the previous review

@@ -193,6 +193,16 @@ export const SELF_DERIVED_RISK = new RegExp([...DATE_DERIVED, ...NUMBER_DERIVED]
 export const NUMBER_DERIVED_RISK = new RegExp(NUMBER_DERIVED.join('|'), 'i');
 
 
+// The lines the rules write from a single observation - "Tachycardia HR 118 (AF)",
+// "Hypotension SBP 85", "Hypoxia SpO2 86%". They are measured numbers like the bloods above,
+// and they went stale the same way: a heart rate from last night's note came back on the list
+// word for word, read as tonight's finding, and was signed off beside an ADDS of 1 that it could
+// not have been part of. Unlike a blood result, not even the concern carries: a tachycardia
+// last night says nothing about whether there is one tonight. The importer shows these lines
+// beside the risks for reference and stages nothing - tonight's obs raise their own if true.
+export const VITAL_SIGN_RISK = /^(?:(?:tachycardia|bradycardia) hr\b|hypotension sbp\b|(?:mild )?tachypn(?:o)?ea rr\b|bradypn(?:o)?ea rr\b|hypoxia spo2\b|spo2 \d|febrile \d|temp low\b|delayed capillary refill\b)/i;
+
+
 // Patient-factor lines the note writes from an assessment field every review. The importer
 // reads them back into those fields, so staging them as list text too would print today's
 // answer beside yesterday's - "Mobility: assist x2" under "Mobility: assist x1 with frame" -
