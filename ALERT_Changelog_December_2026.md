@@ -28,7 +28,7 @@ this release's own changes.
 
 * **1.5LNP chip** for the oxygen device, in A-E and in the calculator. 1.5L is now read as 1.5L, not rounded down to 1L.
 * **Nasal prongs are written as `2LNP`**, not `NP 2L`, when the tool fills in the oxygen device.
-* **Airway row in the ADDS calculator.** `Patent` fills the note's A line. `Other` opens a box for anything else, e.g. "trache 8.0 portex". Airway is not part of ADDS and does not change the score.
+* **Airway row in the ADDS calculator.** It starts on `Patent`, which goes on the note's A line once you enter obs in the calculator, so the usual answer needs no click. It will not replace an airway already recorded, such as a tracheostomy. `Other` opens a box for anything else, e.g. "trache 8.0 portex". Airway is not part of ADDS and does not change the score.
 
 ### 🩸 Bloods
 
