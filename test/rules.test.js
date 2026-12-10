@@ -493,3 +493,20 @@ test('increased work of breathing is named inside the respiratory concern, not l
     // types, and this is the rule half of that pair.
     assert.equal(evaluate({ b_wob: 'Increased' }).cat.id, 'green');
 });
+
+test('swallow scores only on Concerns, and the old respiratory toggle no longer scores', () => {
+    // Concerns carries the amber the hidden "Poor Swallow?" toggle had - no heavier, no lighter.
+    const concerns = evaluate({ swallow: 'concerns' });
+    assert.equal(concerns.cat.id, 'amber');
+    assert.ok(concerns.amber.includes('Swallow concern - aspiration risk'));
+
+    // Not yet assessed is the norm after extubation; scoring it would fire for most patients.
+    assert.equal(evaluate({ swallow: 'not_assessed' }).cat.id, 'green');
+    assert.equal(evaluate({ swallow: 'cleared' }).cat.id, 'green');
+    assert.equal(evaluate({ swallow: null }).cat.id, 'green');
+
+    assert.equal(evaluate({ resp_concern: true, resp_poor_swallow: true }).amber.some(t => /swallow/i.test(t)), false);
+
+    // Quick Review chooses its own category; a judgement box does not push it up.
+    assert.equal(evaluate({ swallow: 'concerns' }, { quickReview: true }).cat.id, 'green');
+});

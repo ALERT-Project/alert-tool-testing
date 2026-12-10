@@ -461,7 +461,7 @@ export function getState() {
 
     toggleInputs.forEach(id => {
         if ([
-            'resp_tachypnea', 'resp_rapid_wean', 'resp_poor_cough', 'resp_poor_swallow',
+            'resp_tachypnea', 'resp_rapid_wean', 'resp_poor_cough',
             'lactate_trend'
         ].includes(id)) return;
         const el = $(`toggle_${id}`);
@@ -518,6 +518,10 @@ export function getState() {
 
 export function restoreState(state) {
     if (!state) return;
+
+    // A session saved before Swallow had its own box answered it inside the respiratory drawer.
+    // Its Yes is the new box's Concerns, the same amber weight it scored then.
+    if (state.resp_poor_swallow === true && !state.swallow) state.swallow = 'concerns';
 
     // Handle name/initials fallback
     if (state.initials && !state.ptName) state.ptName = state.initials;

@@ -1,3 +1,13 @@
+# Since A9.4: Swallow box (10 December 2026)
+
+### 🥄 Swallow has its own box
+
+* **New Swallow box in Risk Assessment**, next to Respiratory: **Cleared / Not yet assessed / Concerns**. It used to be "Poor Swallow?" inside the respiratory drawer, which was only seen once a respiratory concern had been raised. Aspiration readmissions this year were in patients who looked fine from a respiratory point of view.
+* **Only Concerns scores** (amber, the same weight the old toggle had). Not yet assessed never scores and is never written in the note, because it can't be told apart from an oversight. Only the actions you press under it print. If the box is left blank, nothing about swallow goes in the note.
+* **Optional actions** appear for Not yet assessed or Concerns: SP referred (Concerns only), NBM, modified diet/fluids, upright for intake, supervised meals, oral intake only when alert, plus a free-text details box. Only the ones you press go in the note, e.g. `Swallow: concerns - SP referred, upright for intake`.
+* **The Risk Assessment boxes are now two wide** instead of three, so each box and its drawer has more room.
+* A swallow concern in the last note comes back on the Swallow box, carried forward like the other concerns. The last reviewer's actions are not carried.
+
 # ALERT Tool Changelog: A9.4 (6 December 2026)
 
 Everything since A9.3 (28 August). Much of this reached the live tool in smaller updates between

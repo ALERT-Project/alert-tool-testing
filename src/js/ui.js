@@ -73,7 +73,8 @@ export function handleSegmentClick(id, value) {
         'resp_dyspnea': 'sub_dyspnea_severity',
         'intubated': 'sub_intubated_reason',
         'age_mitigated': 'age_mitigate_reason_wrapper',
-        'frailty_known': 'frailty_note_wrapper'
+        'frailty_known': 'frailty_note_wrapper',
+        'swallow': 'swallow_gate_content'
     };
 
     if (map[id]) {
@@ -84,6 +85,8 @@ export function handleSegmentClick(id, value) {
                 isShown = (value === "false");
             } else if (id === 'pics') {
                 isShown = (value === "positive" || value === "negative");
+            } else if (id === 'swallow') {
+                isShown = (value === 'not_assessed' || value === 'concerns');
             } else {
                 isShown = (value === "true");
             }
@@ -117,6 +120,28 @@ export function handleSegmentClick(id, value) {
         const dyspInput = $('dyspneaConcern');
         if (dyspInput) dyspInput.value = '';
         document.querySelectorAll('.quick-select[data-target="dyspneaConcern"]').forEach(b => b.classList.remove('active'));
+    }
+
+    // Cleared, or no answer: the actions belong to a swallow that needs watching, and left set
+    // behind a closed drawer they would print under a swallow that doesn't.
+    if (id === 'swallow' && value !== 'not_assessed' && value !== 'concerns') {
+        document.querySelectorAll('#swallow_gate_content .toggle-label').forEach(el => {
+            el.dataset.value = 'false';
+            el.classList.remove('active');
+        });
+        const note = $('swallow_note'); if (note) note.value = '';
+    }
+
+    // A speech pathology referral answers a concern. A swallow nobody has assessed yet does not
+    // need one by default, so the button is offered only under Concerns - and a
+    // referral pressed there does not survive a change to Not yet assessed, out of sight.
+    if (id === 'swallow') {
+        const sp = $('toggle_swallow_sp');
+        if (sp) {
+            const show = (value === 'concerns');
+            sp.style.display = show ? '' : 'none';
+            if (!show) { sp.dataset.value = 'false'; sp.classList.remove('active'); }
+        }
     }
 }
 

@@ -393,7 +393,6 @@ export function evaluateRisks(s, ctx = {}) {
         if (s.resp_tachypnea === true) { parts.push('tachypnea >20bpm'); flagged.amber.push('seg_resp_tachypnea'); }
         if (s.resp_rapid_wean === true) { parts.push('rapid O2 wean within last 12h'); flagged.red.push('seg_resp_rapid_wean'); hasRed = true; }
         if (s.resp_poor_cough === true) { parts.push('poor cough effort'); flagged.amber.push('seg_resp_poor_cough'); }
-        if (s.resp_poor_swallow === true) { parts.push('poor swallow'); flagged.amber.push('seg_resp_poor_swallow'); }
         if (s.hist_o2 === true) { parts.push('recent high O2/NIV requirement <12hrs'); flagged.red.push('seg_hist_o2'); hasRed = true; }
 
         if (s.intubated === true) {
@@ -426,6 +425,10 @@ export function evaluateRisks(s, ctx = {}) {
         if (s.tracheStatus === 'New') add(red, `New ${label.toLowerCase()}`, 'tracheStatus', 'red');
         else add(amber, label, 'oxMod', 'amber');
     }
+
+    // Swallow has its own box now - see #swallow_wrapper in index.html. Only Concerns scores;
+    // Not yet assessed is the normal state after extubation and would fire for most patients.
+    if (s.swallow === 'concerns') add(amber, 'Swallow concern - aspiration risk', 'seg_swallow', 'amber');
 
     if (afterHours === true) add(amber, 'Discharged after-hours', 'seg_after_hours', 'amber', s.after_hours_note);
     if (s.hac === true) add(amber, 'Hospital acquired complication', 'seg_hac', 'amber', s.hac_note);

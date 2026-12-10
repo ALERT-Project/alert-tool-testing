@@ -3351,3 +3351,101 @@ test("the tool's own readmission heading, and a plain negative, ask nothing", as
         '"IDENTIFIED ICU READMISSION RISK FACTORS" and "no readmission" are not readmissions');
     close();
 });
+
+test('swallow sits beside respiratory and prints only what was pressed', async () => {
+    const { window, document, close } = await loadTool();
+    assert.equal(document.getElementById('resp_wrapper').nextElementSibling.id, 'swallow_wrapper');
+
+    const drawer = document.getElementById('swallow_gate_content');
+    assert.equal(drawer.style.display, 'none');
+
+    // Left blank, the note says nothing about swallow at all.
+    generateNote(window);
+    await tick(window);
+    assert.ok(!/Swallow/.test(document.getElementById('summary').value));
+
+    click(window, '#seg_swallow .seg-btn[data-value="concerns"]');
+    assert.equal(drawer.style.display, 'block');
+    click(window, '#toggle_swallow_sp');
+    click(window, '#toggle_swallow_upright');
+    await tick(window);
+    assert.equal(document.getElementById('catText').textContent, 'CAT 2');
+    generateNote(window);
+    await tick(window);
+    const note = document.getElementById('summary').value;
+    assert.match(note, /Swallow: concerns - SP referred, upright for intake/);
+    assert.match(note, /Swallow concern - aspiration risk/);
+
+    // Cleared closes the drawer and drops the actions, so none print under a cleared swallow.
+    click(window, '#seg_swallow .seg-btn[data-value="cleared"]');
+    assert.equal(drawer.style.display, 'none');
+    assert.equal(document.getElementById('toggle_swallow_sp').dataset.value, 'false');
+    await tick(window);
+    generateNote(window);
+    await tick(window);
+    assert.match(document.getElementById('summary').value, /Swallow: cleared\n/);
+    assert.equal(document.getElementById('catText').textContent, 'CAT 3');
+    close();
+});
+
+test('a swallow concern comes back on its own box, carried forward like the other gates', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#btnOpenImport');
+    document.getElementById('importText').value = [
+        'ALERT CNS post ICU review - Physical review',
+        'Patient: ABC | URN: ...123',
+        'ICU Discharge Date: 18/08/2026',
+        '',
+        'A-E ASSESSMENT:',
+        'B: RR 18, SpO2 95%, 2L NP',
+        'Swallow: concerns - SP referred, NBM',
+        '',
+        'IDENTIFIED ICU READMISSION RISK FACTORS:',
+        '- Swallow concern - aspiration risk',
+        '',
+        'PLAN:',
+        '- ALERT nursing post ICU reviews continue.'
+    ].join('\n');
+    click(window, '#runImport');
+    await tick(window, 900);
+
+    const box = document.getElementById('swallow_wrapper');
+    assert.ok(box.classList.contains('carried-forward'));
+    assert.ok(document.querySelector('#seg_swallow .seg-btn[data-value="concerns"]').classList.contains('active'));
+    // The actions were the last reviewer's, not this one's: none are pressed on import.
+    assert.equal(document.getElementById('toggle_swallow_sp').dataset.value, 'false');
+    // On the box, not also staged as loose text - the risk is stated once in the note.
+    generateNote(window);
+    await tick(window);
+    const note = document.getElementById('summary').value;
+    assert.equal((note.match(/Swallow concern/g) || []).length, 1, note);
+    close();
+});
+
+test('"not yet assessed" never prints; actions pressed under it still do', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#seg_swallow .seg-btn[data-value="not_assessed"]');
+    await tick(window);
+    generateNote(window);
+    await tick(window);
+    assert.ok(!/Swallow|not yet assessed/i.test(document.getElementById('summary').value));
+
+    // SP referral is offered only under Concerns.
+    assert.equal(document.getElementById('toggle_swallow_sp').style.display, 'none');
+    click(window, '#toggle_swallow_nbm');
+    click(window, '#toggle_swallow_upright');
+    await tick(window);
+    generateNote(window);
+    await tick(window);
+    const note = document.getElementById('summary').value;
+    assert.match(note, /Swallow: NBM, upright for intake\n/);
+    assert.ok(!/not yet assessed/i.test(note));
+
+    // Pressed under Concerns, then moved back to Not yet assessed: the referral goes with it.
+    click(window, '#seg_swallow .seg-btn[data-value="concerns"]');
+    assert.equal(document.getElementById('toggle_swallow_sp').style.display, '');
+    click(window, '#toggle_swallow_sp');
+    click(window, '#seg_swallow .seg-btn[data-value="not_assessed"]');
+    assert.equal(document.getElementById('toggle_swallow_sp').dataset.value, 'false');
+    close();
+});

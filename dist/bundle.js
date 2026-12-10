@@ -366,7 +366,8 @@
     "discharge_pending_bloods_note",
     "age_mitigate_reason",
     "los_mitigate_reason",
-    "frailty_note"
+    "frailty_note",
+    "swallow_note"
   ];
   var segmentedInputs = [
     "bloods_status",
@@ -397,7 +398,7 @@
     "resp_tachypnea",
     "resp_rapid_wean",
     "resp_poor_cough",
-    "resp_poor_swallow",
+    "swallow",
     "age_mitigated",
     "los_mitigated",
     "frailty_known",
@@ -432,7 +433,21 @@
     "pressor_recent_mid",
     "pressor_recent_other",
     "pressor_current_mid",
-    "pressor_current_other"
+    "pressor_current_other",
+    "swallow_sp",
+    "swallow_nbm",
+    "swallow_modified",
+    "swallow_upright",
+    "swallow_supervised",
+    "swallow_alert"
+  ];
+  var SWALLOW_ACTIONS = [
+    ["swallow_sp", "SP referred"],
+    ["swallow_nbm", "NBM"],
+    ["swallow_modified", "modified diet/fluids"],
+    ["swallow_upright", "upright for intake"],
+    ["swallow_supervised", "supervised meals"],
+    ["swallow_alert", "oral intake only when alert"]
   ];
   var selectInputs = [
     "oxMod",
@@ -819,10 +834,6 @@
         parts.push("poor cough effort");
         flagged.amber.push("seg_resp_poor_cough");
       }
-      if (s.resp_poor_swallow === true) {
-        parts.push("poor swallow");
-        flagged.amber.push("seg_resp_poor_swallow");
-      }
       if (s.hist_o2 === true) {
         parts.push("recent high O2/NIV requirement <12hrs");
         flagged.red.push("seg_hist_o2");
@@ -857,6 +868,7 @@
       if (s.tracheStatus === "New") add(red, `New ${label.toLowerCase()}`, "tracheStatus", "red");
       else add(amber, label, "oxMod", "amber");
     }
+    if (s.swallow === "concerns") add(amber, "Swallow concern - aspiration risk", "seg_swallow", "amber");
     if (afterHours === true) add(amber, "Discharged after-hours", "seg_after_hours", "amber", s.after_hours_note);
     if (s.hac === true) add(amber, "Hospital acquired complication", "seg_hac", "amber", s.hac_note);
     if (s.neuro_gate === true) {
@@ -1548,7 +1560,8 @@
       "resp_dyspnea": "sub_dyspnea_severity",
       "intubated": "sub_intubated_reason",
       "age_mitigated": "age_mitigate_reason_wrapper",
-      "frailty_known": "frailty_note_wrapper"
+      "frailty_known": "frailty_note_wrapper",
+      "swallow": "swallow_gate_content"
     };
     if (map[id]) {
       const el = $(map[id]);
@@ -1558,6 +1571,8 @@
           isShown = value === "false";
         } else if (id === "pics") {
           isShown = value === "positive" || value === "negative";
+        } else if (id === "swallow") {
+          isShown = value === "not_assessed" || value === "concerns";
         } else {
           isShown = value === "true";
         }
@@ -1584,6 +1599,25 @@
       const dyspInput = $("dyspneaConcern");
       if (dyspInput) dyspInput.value = "";
       document.querySelectorAll('.quick-select[data-target="dyspneaConcern"]').forEach((b) => b.classList.remove("active"));
+    }
+    if (id === "swallow" && value !== "not_assessed" && value !== "concerns") {
+      document.querySelectorAll("#swallow_gate_content .toggle-label").forEach((el) => {
+        el.dataset.value = "false";
+        el.classList.remove("active");
+      });
+      const note = $("swallow_note");
+      if (note) note.value = "";
+    }
+    if (id === "swallow") {
+      const sp = $("toggle_swallow_sp");
+      if (sp) {
+        const show = value === "concerns";
+        sp.style.display = show ? "" : "none";
+        if (!show) {
+          sp.dataset.value = "false";
+          sp.classList.remove("active");
+        }
+      }
     }
   }
   function updateIcuRoundingPrompt() {
@@ -2907,7 +2941,6 @@
         "resp_tachypnea",
         "resp_rapid_wean",
         "resp_poor_cough",
-        "resp_poor_swallow",
         "lactate_trend"
       ].includes(id)) return;
       const el = $(`toggle_${id}`);
@@ -2957,6 +2990,7 @@
   }
   function restoreState(state) {
     if (!state) return;
+    if (state.resp_poor_swallow === true && !state.swallow) state.swallow = "concerns";
     if (state.initials && !state.ptName) state.ptName = state.initials;
     if (state.ptName && !state.initials) state.initials = state.ptName;
     staticInputs.forEach((id) => {
@@ -3220,6 +3254,14 @@
     if (b.length) addLine(`B: ${b.join(", ")}`);
     else if (s.b_comment) addLine(`B:`);
     if (s.b_comment) addLine(`  - ${s.b_comment}`);
+    if (s.swallow === "cleared" || s.swallow === "concerns" || s.swallow === "not_assessed") {
+      const parts = s.swallow === "cleared" ? [] : SWALLOW_ACTIONS.filter(([id]) => s[id] && (id !== "swallow_sp" || s.swallow === "concerns")).map(([, label]) => label);
+      const note = s.swallow !== "cleared" ? (s.swallow_note || "").trim() : "";
+      const status = s.swallow === "not_assessed" ? "" : s.swallow;
+      let body = [status, parts.join(", ")].filter(Boolean).join(" - ");
+      if (note) body = body ? `${body}. ${note}` : note;
+      if (body) addLine(`Swallow: ${body}`);
+    }
     let c = [];
     if (s.c_hr) c.push(`HR ${s.c_hr}${s.c_hr_rhythm ? ` (${s.c_hr_rhythm})` : ""}`);
     if (s.c_nibp) c.push(`NIBP ${s.c_nibp}`);
@@ -4284,8 +4326,7 @@
       if ([
         "toggle_resp_tachypnea",
         "toggle_resp_rapid_wean",
-        "toggle_resp_poor_cough",
-        "toggle_resp_poor_swallow"
+        "toggle_resp_poor_cough"
       ].includes(el.id)) return;
       el.addEventListener("click", () => {
         const isOn = el.dataset.value === "true";

@@ -945,7 +945,7 @@ function initialize() {
 
     document.querySelectorAll('.toggle-label').forEach(el => {
         if ([
-            'toggle_resp_tachypnea', 'toggle_resp_rapid_wean', 'toggle_resp_poor_cough', 'toggle_resp_poor_swallow'
+            'toggle_resp_tachypnea', 'toggle_resp_rapid_wean', 'toggle_resp_poor_cough'
         ].includes(el.id)) return;
         el.addEventListener('click', () => {
             const isOn = el.dataset.value === 'true';

@@ -151,7 +151,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // the combined deconditioning line carry. Deliberately does NOT match "deconditioning"
         // on its own: that line is also produced for a long stay in a fully mobile patient, and
         // setting the immobility gate from it would assert something the previous note didn't.
-        { test: /immobil/, gate: 'seg_immobility', note: 'immobility_note' }
+        { test: /immobil/, gate: 'seg_immobility', note: 'immobility_note' },
+        // Swallow answers Cleared / Not yet assessed / Concerns rather than Yes/No, so it names
+        // the button a carried concern presses. Only Concerns ever reaches the risk list.
+        { test: /swallow/, gate: 'seg_swallow', value: 'concerns' }
     ];
 
     // Risks the tool re-derives from data it has already scraped. Staging the previous note's
@@ -307,13 +310,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // a separate issue - the gate produces its own issue with the tool's own wording.
     function carryRiskToGate(lowerTxt, rawTxt) {
         let carried = false;
-        RISK_GATE_MAP.forEach(({ test, gate, note }) => {
+        RISK_GATE_MAP.forEach(({ test, gate, note, value = 'true' }) => {
             if (!test.test(lowerTxt)) return;
             const group = document.getElementById(gate);
             if (!group) return;
             // Never overwrite an answer the clinician has already given.
             if (group.querySelector('.seg-btn.active')) return;
-            const yes = group.querySelector('.seg-btn[data-value="true"]');
+            const yes = group.querySelector(`.seg-btn[data-value="${value}"]`);
             if (!yes) return;
             // Click rather than set classes: the app's own handler opens the drawer and recomputes.
             yes.click();
@@ -677,7 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const listsText = text.replace(CATEGORY_LINE, '');
         const risksSection = listsText.match(/(?:IDENTIFIED ICU READMISSION RISK FACTORS|IDENTIFIED RISK FACTORS):([\s\S]*?)PLAN:/i);
 
-        ['resp', 'neuro', 'renal', 'elec', 'ah', 'pressors', 'immob', 'inf'].forEach(k => {
+        ['resp', 'neuro', 'renal', 'elec', 'ah', 'pressors', 'immob', 'inf', 'swallow'].forEach(k => {
             const el = document.getElementById(`prev_risk_${k}`);
             if (el) el.textContent = '';
         });
@@ -699,6 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (lower.includes('after-hours')) setRiskText('prev_risk_ah', rawTxt);
                     if (lower.includes('vaso') || lower.includes('pressor')) setRiskText('prev_risk_pressors', rawTxt);
                     if (lower.includes('immobility')) setRiskText('prev_risk_immob', rawTxt);
+                    if (lower.includes('swallow')) setRiskText('prev_risk_swallow', rawTxt);
 
                     // A risk the previous reviewer considered and discounted comes back saying
                     // so, and nothing else. Carrying it to a gate would set that gate to Yes and

@@ -88,7 +88,7 @@ export const staticInputs = [
     'electrolyteConcern_note', 'neuroType_note', 'nutrition_context_note', 'pain_context_note', 'neuro_psych_note', 'sleep_quality_note', 'fluid_restriction_amount',
     'after_hours_note', 'pressors_note', 'immobility_note', 'comorb_other_note',
     'unsuitable_note', 'pressor_ceased_time', 'pressor_recent_other_note', 'pressor_current_other_note', 'hac_note', 'discharge_pending_bloods_note',
-    'age_mitigate_reason', 'los_mitigate_reason', 'frailty_note'
+    'age_mitigate_reason', 'los_mitigate_reason', 'frailty_note', 'swallow_note'
 ];
 
 export const segmentedInputs = [
@@ -100,7 +100,8 @@ export const segmentedInputs = [
     'renal_chronic', 'renal_chronic_bloods',
     'infection_downtrend', 'infection_downtrend_bloods',
     'sleep_quality', 'pain_control', 'neuro_psych', 'pics',
-    'resp_dyspnea', 'resp_tachypnea', 'resp_rapid_wean', 'resp_poor_cough', 'resp_poor_swallow',
+    'resp_dyspnea', 'resp_tachypnea', 'resp_rapid_wean', 'resp_poor_cough',
+    'swallow',
     'age_mitigated', 'los_mitigated', 'frailty_known',
     // Only asked when the rhythm reads irregular - see updateRhythmNewVisibility in ui.js.
     'c_hr_rhythm_new'
@@ -112,7 +113,19 @@ export const toggleInputs = [
     'renal_oliguria', 'renal_anuria', 'renal_fluid', 'renal_oedema', 'renal_dysfunction', 'renal_dialysis', 'renal_dehydrated', 'renal_worsening_cr',
     'chk_aperients', 'chk_unknown_blo_date',
     'pressor_recent_norad', 'pressor_recent_met', 'pressor_recent_gtn', 'pressor_recent_dob', 'pressor_recent_mid', 'pressor_recent_other',
-    'pressor_current_mid', 'pressor_current_other'
+    'pressor_current_mid', 'pressor_current_other',
+    'swallow_sp', 'swallow_nbm', 'swallow_modified', 'swallow_upright', 'swallow_supervised', 'swallow_alert'
+];
+
+// The swallow actions in the order and wording they print. Optional; nothing is added that
+// the clinician did not press.
+export const SWALLOW_ACTIONS = [
+    ['swallow_sp', 'SP referred'],
+    ['swallow_nbm', 'NBM'],
+    ['swallow_modified', 'modified diet/fluids'],
+    ['swallow_upright', 'upright for intake'],
+    ['swallow_supervised', 'supervised meals'],
+    ['swallow_alert', 'oral intake only when alert']
 ];
 
 // dialysis_type and intubatedReason are .select-btn button-groups, not segmented groups.

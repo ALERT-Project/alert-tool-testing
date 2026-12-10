@@ -611,15 +611,6 @@
 
                             <div class="col-12" style="margin-bottom:8px;">
                                 <label class="question-label"
-                                    style="font-size:var(--fs-sm); margin-bottom:4px; display:block;">Poor Swallow?</label>
-                                <div class="segmented-group" id="seg_resp_poor_swallow">
-                                    <button class="seg-btn" data-value="true">Yes</button>
-                                    <button class="seg-btn" data-value="false">No</button>
-                                </div>
-                            </div>
-
-                            <div class="col-12" style="margin-bottom:8px;">
-                                <label class="question-label"
                                     style="font-size:var(--fs-sm); margin-bottom:4px; display:block;">Historical O2 (NP ≥3L, HFNP,
                                     NIV in last 12h)?</label>
                                 <div class="segmented-group" id="seg_hist_o2">
@@ -652,6 +643,45 @@
                             <div id="dyspnea_details_wrapper" class="detail-wrapper" style="display:none; margin-top:6px;">
                                 <textarea id="dyspneaConcern_note"></textarea>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Swallow. Its own box rather than a toggle inside the respiratory drawer: the
+                     patients who aspirated after stepdown looked fine from a respiratory point of
+                     view, so nobody opened that drawer. Only Concerns scores. Not yet assessed is
+                     normal after extubation, and it prints only when someone presses it, never
+                     because the question was left blank. The chips are optional and print as
+                     chosen - the tool adds no wording of its own. -->
+                <div class="input-box" id="swallow_wrapper">
+                    <div class="gate-trigger-area">
+                        <div class="question-label bold-heading">🥄 Swallow? <span id="prev_risk_swallow"
+                                class="prev-datum"></span></div>
+                        <div class="segmented-group" id="seg_swallow">
+                            <button type="button" class="seg-btn" data-value="cleared">Cleared</button>
+                            <button type="button" class="seg-btn" data-value="not_assessed">Not yet assessed</button>
+                            <button type="button" class="seg-btn" data-value="concerns">Concerns</button>
+                        </div>
+                    </div>
+
+                    <div id="swallow_gate_content" class="risk-nested-panel" style="display:none;">
+                        <div class="comorbidity-grid" style="grid-template-columns:1fr 1fr; margin-bottom:8px;">
+                            <div class="toggle-label" id="toggle_swallow_sp" data-value="false">SP referred <span
+                                    class="state"></span></div>
+                            <div class="toggle-label" id="toggle_swallow_nbm" data-value="false">NBM <span
+                                    class="state"></span></div>
+                            <div class="toggle-label" id="toggle_swallow_modified" data-value="false">Modified diet/fluids <span
+                                    class="state"></span></div>
+                            <div class="toggle-label" id="toggle_swallow_upright" data-value="false">Upright for intake <span
+                                    class="state"></span></div>
+                            <div class="toggle-label" id="toggle_swallow_supervised" data-value="false">Supervised meals <span
+                                    class="state"></span></div>
+                            <div class="toggle-label" id="toggle_swallow_alert" data-value="false">Oral intake only when alert <span
+                                    class="state"></span></div>
+                        </div>
+                        <button type="button" class="btn small detail-toggle" data-target="swallow_details_wrapper">Add details</button>
+                        <div id="swallow_details_wrapper" class="detail-wrapper" style="display:none; margin-top:6px;">
+                            <textarea id="swallow_note"></textarea>
                         </div>
                     </div>
                 </div>
