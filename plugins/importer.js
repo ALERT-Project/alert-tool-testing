@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // on its own: that line is also produced for a long stay in a fully mobile patient, and
         // setting the immobility gate from it would assert something the previous note didn't.
         { test: /immobil/, gate: 'seg_immobility', note: 'immobility_note' },
-        // Swallow answers Cleared / Not yet assessed / Concerns rather than Yes/No, so it names
+        // Swallow answers Not yet assessed / Concerns rather than Yes/No, so it names
         // the button a carried concern presses. Only Concerns ever reaches the risk list.
         { test: /swallow/, gate: 'seg_swallow', value: 'concerns' }
     ];
@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Lines that are assessment answers, not devices. Each is read into its own field by the
     // passes above, so it must never also become a device entry.
-    const NON_DEVICE_LINE = /^(Mobility|Diet|Nutrition|Sleep|Psychological issues|Post ICU Syndrome|Bowels|Anticoagulation(?:\s*\/\s*VTE)?|VTE Prophylaxis|Infusions|Allergies|GOC|PICS Assessment|Weight|Age|SpO2 target|ADDS|MODS)\s*:/i;
+    const NON_DEVICE_LINE = /^(Mobility|Diet|Swallow|Nutrition|Sleep|Psychological issues|Post ICU Syndrome|Bowels|Anticoagulation(?:\s*\/\s*VTE)?|VTE Prophylaxis|Infusions|Allergies|GOC|PICS Assessment|Weight|Age|SpO2 target|ADDS|MODS)\s*:/i;
 
     function processDMR(text) {
         text = normaliseNote(text);

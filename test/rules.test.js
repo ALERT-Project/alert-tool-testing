@@ -502,8 +502,11 @@ test('swallow scores only on Concerns, and the old respiratory toggle no longer 
 
     // Not yet assessed is the norm after extubation; scoring it would fire for most patients.
     assert.equal(evaluate({ swallow: 'not_assessed' }).cat.id, 'green');
-    assert.equal(evaluate({ swallow: 'cleared' }).cat.id, 'green');
     assert.equal(evaluate({ swallow: null }).cat.id, 'green');
+
+    // The actions and details ride on the risk line, in brackets, in the order they print.
+    const withActions = evaluate({ swallow: 'concerns', swallow_upright: true, swallow_sp: true, swallow_note: 'coughing on thin fluids' });
+    assert.ok(withActions.amber.includes('Swallow concern - aspiration risk (SP referred, upright for intake. coughing on thin fluids)'), withActions.amber.join(' | '));
 
     assert.equal(evaluate({ resp_concern: true, resp_poor_swallow: true }).amber.some(t => /swallow/i.test(t)), false);
 

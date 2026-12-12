@@ -179,21 +179,6 @@ export function generateSummary(s, cat, wardTimeTxt, red, amber, suppressed, act
     else if (s.b_comment) addLine(`B:`);
     if (s.b_comment) addLine(`  - ${s.b_comment}`);
 
-    // Printed only when the box was answered - a question left blank says nothing. "Not yet
-    // assessed" is never written as such: pressed in passing it is indistinguishable from an
-    // oversight, and in the DMR it would read as one. Only what was actually done prints under
-    // it - the actions pressed and any details - and with neither, nothing prints at all.
-    if (s.swallow === 'cleared' || s.swallow === 'concerns' || s.swallow === 'not_assessed') {
-        const parts = s.swallow === 'cleared' ? [] : SWALLOW_ACTIONS
-            .filter(([id]) => s[id] && (id !== 'swallow_sp' || s.swallow === 'concerns'))
-            .map(([, label]) => label);
-        const note = s.swallow !== 'cleared' ? (s.swallow_note || '').trim() : '';
-        const status = s.swallow === 'not_assessed' ? '' : s.swallow;
-        let body = [status, parts.join(', ')].filter(Boolean).join(' - ');
-        if (note) body = body ? `${body}. ${note}` : note;
-        if (body) addLine(`Swallow: ${body}`);
-    }
-
     let c = [];
     if (s.c_hr) c.push(`HR ${s.c_hr}${s.c_hr_rhythm ? ` (${s.c_hr_rhythm})` : ''}`);
     if (s.c_nibp) c.push(`NIBP ${s.c_nibp}`);
@@ -405,6 +390,17 @@ export function generateSummary(s, cat, wardTimeTxt, red, amber, suppressed, act
         const out = [];
         if (s.ae_mobility) out.push(`Mobility: ${s.ae_mobility}`);
         if (s.ae_diet) out.push(`Diet: ${s.ae_diet}`);
+        // A swallow not yet assessed describes the patient, not a risk, so it sits here. Only
+        // what was actually done prints - the actions pressed and any details - never "not yet
+        // assessed" on its own, which in the DMR reads as an oversight. A swallow concern is a
+        // risk and prints with its actions on the risk line instead - see rules.js.
+        if (s.swallow === 'not_assessed') {
+            const parts = SWALLOW_ACTIONS.filter(([id]) => s[id] && id !== 'swallow_sp').map(([, label]) => label);
+            const note = (s.swallow_note || '').trim();
+            let body = parts.join(', ');
+            if (note) body = body ? `${body}. ${note}` : note;
+            if (body) out.push(`Swallow: ${body}`);
+        }
         if (s.nutrition_adequate === false) out.push(`Nutrition: Inadequate${s.nutrition_context_note ? ` - ${s.nutrition_context_note}` : ''}`);
         else if (s.nutrition_adequate === true) out.push('Nutrition: Adequate');
         if (s.pics) out.push(`Post ICU Syndrome: ${s.pics === 'positive' ? 'Positive' : 'Negative'}${s.pics_note ? ` - ${s.pics_note}` : ''}`);

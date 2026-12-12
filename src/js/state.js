@@ -522,6 +522,8 @@ export function restoreState(state) {
     // A session saved before Swallow had its own box answered it inside the respiratory drawer.
     // Its Yes is the new box's Concerns, the same amber weight it scored then.
     if (state.resp_poor_swallow === true && !state.swallow) state.swallow = 'concerns';
+    // Cleared was retired 12 Dec 2026; a session saved with it comes back unanswered.
+    if (state.swallow === 'cleared') state.swallow = null;
 
     // Handle name/initials fallback
     if (state.initials && !state.ptName) state.ptName = state.initials;

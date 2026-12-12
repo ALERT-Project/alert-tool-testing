@@ -6,7 +6,7 @@
    ========================================= */
 
 import { num, sentenceCase, joinGrammatically } from './utils.js';
-import { comorbMap, toggleInputs, normalRanges, GATE_LINKED_BLOODS, BLOOD_LABELS, QUICK_REVIEW_SCORING_IDS} from './config.js';
+import { comorbMap, toggleInputs, normalRanges, GATE_LINKED_BLOODS, BLOOD_LABELS, QUICK_REVIEW_SCORING_IDS, SWALLOW_ACTIONS } from './config.js';
 import { computeTrend } from './trends.js';
 
 // The clinical rules, with no interface attached.
@@ -427,8 +427,16 @@ export function evaluateRisks(s, ctx = {}) {
     }
 
     // Swallow has its own box now - see #swallow_wrapper in index.html. Only Concerns scores;
-    // Not yet assessed is the normal state after extubation and would fire for most patients.
-    if (s.swallow === 'concerns') add(amber, 'Swallow concern - aspiration risk', 'seg_swallow', 'amber');
+    // Not yet assessed is the normal state after extubation and would fire for most patients,
+    // and prints under PATIENT FACTORS instead. The actions pressed and any details travel in
+    // brackets on this line, so the concern and what is being done about it read together.
+    if (s.swallow === 'concerns') {
+        const swallowParts = SWALLOW_ACTIONS.filter(([id]) => s[id]).map(([, label]) => label);
+        const swallowNote = (s.swallow_note || '').trim();
+        let swallowDetail = swallowParts.join(', ');
+        if (swallowNote) swallowDetail = swallowDetail ? `${swallowDetail}. ${swallowNote}` : swallowNote;
+        add(amber, 'Swallow concern - aspiration risk', 'seg_swallow', 'amber', swallowDetail);
+    }
 
     if (afterHours === true) add(amber, 'Discharged after-hours', 'seg_after_hours', 'amber', s.after_hours_note);
     if (s.hac === true) add(amber, 'Hospital acquired complication', 'seg_hac', 'amber', s.hac_note);

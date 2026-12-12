@@ -513,7 +513,7 @@
   var SELF_DERIVED_RISK = new RegExp([...DATE_DERIVED, ...NUMBER_DERIVED].join("|"), "i");
   var NUMBER_DERIVED_RISK = new RegExp(NUMBER_DERIVED.join("|"), "i");
   var VITAL_SIGN_RISK = /^(?:(?:tachycardia|bradycardia) hr\b|hypotension sbp\b|(?:mild )?tachypn(?:o)?ea rr\b|bradypn(?:o)?ea rr\b|hypoxia spo2\b|spo2 \d|febrile \d|temp low\b|delayed capillary refill\b)/i;
-  var FIELD_BACKED_FACTOR = /^(mobility|diet|nutrition|post icu syndrome|sleep|psychological issues|bowels|anticoagulation(?:\s*\/\s*vte)?|vte prophylaxis)\s*:/i;
+  var FIELD_BACKED_FACTOR = /^(mobility|diet|swallow|nutrition|post icu syndrome|sleep|psychological issues|bowels|anticoagulation(?:\s*\/\s*vte)?|vte prophylaxis)\s*:/i;
   var GATE_RISK_ID = {
     seg_resp_concern: "seg_resp_concern",
     seg_neuro_gate: "neuroConcern",
@@ -868,7 +868,13 @@
       if (s.tracheStatus === "New") add(red, `New ${label.toLowerCase()}`, "tracheStatus", "red");
       else add(amber, label, "oxMod", "amber");
     }
-    if (s.swallow === "concerns") add(amber, "Swallow concern - aspiration risk", "seg_swallow", "amber");
+    if (s.swallow === "concerns") {
+      const swallowParts = SWALLOW_ACTIONS.filter(([id]) => s[id]).map(([, label]) => label);
+      const swallowNote = (s.swallow_note || "").trim();
+      let swallowDetail = swallowParts.join(", ");
+      if (swallowNote) swallowDetail = swallowDetail ? `${swallowDetail}. ${swallowNote}` : swallowNote;
+      add(amber, "Swallow concern - aspiration risk", "seg_swallow", "amber", swallowDetail);
+    }
     if (afterHours === true) add(amber, "Discharged after-hours", "seg_after_hours", "amber", s.after_hours_note);
     if (s.hac === true) add(amber, "Hospital acquired complication", "seg_hac", "amber", s.hac_note);
     if (s.neuro_gate === true) {
@@ -2991,6 +2997,7 @@
   function restoreState(state) {
     if (!state) return;
     if (state.resp_poor_swallow === true && !state.swallow) state.swallow = "concerns";
+    if (state.swallow === "cleared") state.swallow = null;
     if (state.initials && !state.ptName) state.ptName = state.initials;
     if (state.ptName && !state.initials) state.initials = state.ptName;
     staticInputs.forEach((id) => {
@@ -3254,14 +3261,6 @@
     if (b.length) addLine(`B: ${b.join(", ")}`);
     else if (s.b_comment) addLine(`B:`);
     if (s.b_comment) addLine(`  - ${s.b_comment}`);
-    if (s.swallow === "cleared" || s.swallow === "concerns" || s.swallow === "not_assessed") {
-      const parts = s.swallow === "cleared" ? [] : SWALLOW_ACTIONS.filter(([id]) => s[id] && (id !== "swallow_sp" || s.swallow === "concerns")).map(([, label]) => label);
-      const note = s.swallow !== "cleared" ? (s.swallow_note || "").trim() : "";
-      const status = s.swallow === "not_assessed" ? "" : s.swallow;
-      let body = [status, parts.join(", ")].filter(Boolean).join(" - ");
-      if (note) body = body ? `${body}. ${note}` : note;
-      if (body) addLine(`Swallow: ${body}`);
-    }
     let c = [];
     if (s.c_hr) c.push(`HR ${s.c_hr}${s.c_hr_rhythm ? ` (${s.c_hr_rhythm})` : ""}`);
     if (s.c_nibp) c.push(`NIBP ${s.c_nibp}`);
@@ -3419,6 +3418,13 @@
       const out = [];
       if (s.ae_mobility) out.push(`Mobility: ${s.ae_mobility}`);
       if (s.ae_diet) out.push(`Diet: ${s.ae_diet}`);
+      if (s.swallow === "not_assessed") {
+        const parts = SWALLOW_ACTIONS.filter(([id]) => s[id] && id !== "swallow_sp").map(([, label]) => label);
+        const note = (s.swallow_note || "").trim();
+        let body = parts.join(", ");
+        if (note) body = body ? `${body}. ${note}` : note;
+        if (body) out.push(`Swallow: ${body}`);
+      }
       if (s.nutrition_adequate === false) out.push(`Nutrition: Inadequate${s.nutrition_context_note ? ` - ${s.nutrition_context_note}` : ""}`);
       else if (s.nutrition_adequate === true) out.push("Nutrition: Adequate");
       if (s.pics) out.push(`Post ICU Syndrome: ${s.pics === "positive" ? "Positive" : "Negative"}${s.pics_note ? ` - ${s.pics_note}` : ""}`);

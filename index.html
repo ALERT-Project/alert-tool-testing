@@ -649,16 +649,16 @@
 
                 <!-- Swallow. Its own box rather than a toggle inside the respiratory drawer: the
                      patients who aspirated after stepdown looked fine from a respiratory point of
-                     view, so nobody opened that drawer. Only Concerns scores. Not yet assessed is
-                     normal after extubation, and it prints only when someone presses it, never
-                     because the question was left blank. The chips are optional and print as
-                     chosen - the tool adds no wording of its own. -->
+                     view, so nobody opened that drawer. Only Concerns scores, and prints with its actions on
+                     the risk line. Not yet assessed is normal after extubation; its actions print
+                     under Patient Factors, never the words themselves. There is no Cleared: a
+                     cleared swallow is the default and needs nothing in the note. The chips are
+                     optional and print as chosen - the tool adds no wording of its own. -->
                 <div class="input-box" id="swallow_wrapper">
                     <div class="gate-trigger-area">
                         <div class="question-label bold-heading">🥄 Swallow? <span id="prev_risk_swallow"
                                 class="prev-datum"></span></div>
                         <div class="segmented-group" id="seg_swallow">
-                            <button type="button" class="seg-btn" data-value="cleared">Cleared</button>
                             <button type="button" class="seg-btn" data-value="not_assessed">Not yet assessed</button>
                             <button type="button" class="seg-btn" data-value="concerns">Concerns</button>
                         </div>

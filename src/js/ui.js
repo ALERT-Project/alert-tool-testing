@@ -122,8 +122,8 @@ export function handleSegmentClick(id, value) {
         document.querySelectorAll('.quick-select[data-target="dyspneaConcern"]').forEach(b => b.classList.remove('active'));
     }
 
-    // Cleared, or no answer: the actions belong to a swallow that needs watching, and left set
-    // behind a closed drawer they would print under a swallow that doesn't.
+    // No answer: the actions belong to a swallow that needs watching, and left set behind a
+    // closed drawer they would print under a swallow nobody has raised.
     if (id === 'swallow' && value !== 'not_assessed' && value !== 'concerns') {
         document.querySelectorAll('#swallow_gate_content .toggle-label').forEach(el => {
             el.dataset.value = 'false';

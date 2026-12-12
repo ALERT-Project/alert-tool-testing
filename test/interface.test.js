@@ -3373,18 +3373,16 @@ test('swallow sits beside respiratory and prints only what was pressed', async (
     generateNote(window);
     await tick(window);
     const note = document.getElementById('summary').value;
-    assert.match(note, /Swallow: concerns - SP referred, upright for intake/);
-    assert.match(note, /Swallow concern - aspiration risk/);
+    // A concern is a risk: its actions travel on the risk line, and nothing goes under A-E.
+    assert.match(note, /- Swallow concern - aspiration risk \(SP referred, upright for intake\)\n/);
+    assert.equal((note.match(/Swallow/g) || []).length, 1, note);
+    const ae = note.split('A-E ASSESSMENT:')[1]?.split('\n\n')[0] || '';
+    assert.ok(!/Swallow/.test(ae), ae);
 
-    // Cleared closes the drawer and drops the actions, so none print under a cleared swallow.
-    click(window, '#seg_swallow .seg-btn[data-value="cleared"]');
-    assert.equal(drawer.style.display, 'none');
-    assert.equal(document.getElementById('toggle_swallow_sp').dataset.value, 'false');
-    await tick(window);
-    generateNote(window);
-    await tick(window);
-    assert.match(document.getElementById('summary').value, /Swallow: cleared\n/);
-    assert.equal(document.getElementById('catText').textContent, 'CAT 3');
+    // There is no Cleared: a cleared swallow is the default and needs nothing in the note.
+    assert.equal(document.querySelector('#seg_swallow .seg-btn[data-value="cleared"]'), null);
+    assert.deepEqual([...document.querySelectorAll('#seg_swallow .seg-btn')].map(b => b.dataset.value),
+        ['not_assessed', 'concerns']);
     close();
 });
 
@@ -3398,10 +3396,9 @@ test('a swallow concern comes back on its own box, carried forward like the othe
         '',
         'A-E ASSESSMENT:',
         'B: RR 18, SpO2 95%, 2L NP',
-        'Swallow: concerns - SP referred, NBM',
         '',
         'IDENTIFIED ICU READMISSION RISK FACTORS:',
-        '- Swallow concern - aspiration risk',
+        '- Swallow concern - aspiration risk (SP referred, NBM)',
         '',
         'PLAN:',
         '- ALERT nursing post ICU reviews continue.'
@@ -3438,8 +3435,12 @@ test('"not yet assessed" never prints; actions pressed under it still do', async
     generateNote(window);
     await tick(window);
     const note = document.getElementById('summary').value;
-    assert.match(note, /Swallow: NBM, upright for intake\n/);
+    // Not a risk, so it sits with the patient factors and scores nothing.
+    const factors = note.split('PATIENT FACTORS:')[1] || '';
+    assert.match(factors, /- Swallow: NBM, upright for intake\n/);
+    assert.equal((note.match(/Swallow/g) || []).length, 1, note);
     assert.ok(!/not yet assessed/i.test(note));
+    assert.equal(document.getElementById('catText').textContent, 'CAT 3');
 
     // Pressed under Concerns, then moved back to Not yet assessed: the referral goes with it.
     click(window, '#seg_swallow .seg-btn[data-value="concerns"]');
@@ -3447,5 +3448,29 @@ test('"not yet assessed" never prints; actions pressed under it still do', async
     click(window, '#toggle_swallow_sp');
     click(window, '#seg_swallow .seg-btn[data-value="not_assessed"]');
     assert.equal(document.getElementById('toggle_swallow_sp').dataset.value, 'false');
+    close();
+});
+
+test('a not-yet-assessed swallow in the last note is not carried as text', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#btnOpenImport');
+    document.getElementById('importText').value = [
+        'ALERT CNS post ICU review - Physical review',
+        'Patient: ABC | URN: ...123',
+        'ICU Discharge Date: 18/08/2026',
+        '',
+        'PATIENT FACTORS:',
+        '- Mobility: Independent',
+        '- Swallow: NBM, upright for intake',
+        '',
+        'PLAN:',
+        '- ALERT nursing post ICU reviews continue.'
+    ].join('\n');
+    click(window, '#runImport');
+    await tick(window, 900);
+    generateNote(window);
+    await tick(window);
+    assert.ok(!/Swallow/.test(document.getElementById('summary').value), document.getElementById('summary').value);
+    assert.ok(!document.querySelector('#seg_swallow .seg-btn.active'));
     close();
 });

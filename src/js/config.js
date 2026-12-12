@@ -223,7 +223,9 @@ export const VITAL_SIGN_RISK = /^(?:(?:tachycardia|bradycardia) hr\b|hypotension
 // Bowels and anticoagulation print under A-E, not here, but a note edited in DMR can move them
 // into Patient Factors - and "Bowels: BO multiple times today" then came back as a factor and
 // went into the next day's note as though it were still today.
-export const FIELD_BACKED_FACTOR = /^(mobility|diet|nutrition|post icu syndrome|sleep|psychological issues|bowels|anticoagulation(?:\s*\/\s*vte)?|vte prophylaxis)\s*:/i;
+// Swallow is here although nothing reads it back: the last reviewer's swallow actions are not
+// carried (a not-yet-assessed swallow is re-answered each review), and as text it would print twice.
+export const FIELD_BACKED_FACTOR = /^(mobility|diet|swallow|nutrition|post icu syndrome|sleep|psychological issues|bowels|anticoagulation(?:\s*\/\s*vte)?|vte prophylaxis)\s*:/i;
 
 
 // The gate control a carried risk was folded into -> the id the rules use for the risk that
