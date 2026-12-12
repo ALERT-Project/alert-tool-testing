@@ -3474,3 +3474,94 @@ test('a not-yet-assessed swallow in the last note is not carried as text', async
     assert.ok(!document.querySelector('#seg_swallow .seg-btn.active'));
     close();
 });
+
+test('HF trache connector scores and prints like HFNP, on top of the tracheostomy', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#oxMod .select-btn[data-value="Trache"]');
+    click(window, '#tracheType .select-btn[data-value="Tracheostomy"]');
+    click(window, '#tracheStatus .select-btn[data-value="Stable"]');
+    // The interface row is there, its fields are not until one is chosen.
+    assert.equal(document.querySelector('.trachHfOnly').style.display, 'none');
+    click(window, '#tracheInterface .select-btn[data-value="HF"]');
+    assert.equal(document.querySelector('.trachHfOnly').style.display, 'block');
+    type(window, 'trachHfFio2', '40');
+    type(window, 'trachHfFlow', '50');
+    await tick(window);
+    assert.equal(document.getElementById('b_device').value, 'HF trache 40%/50L');
+    assert.equal(document.getElementById('catText').textContent, 'CAT 1');
+    generateNote(window);
+    await tick(window);
+    let note = document.getElementById('summary').value;
+    assert.match(note, /^B: .*HF trache 40%\/50L/m);
+    assert.match(note, /HF trache - FiO2 40%/);
+    assert.match(note, /Tracheostomy patient/);
+
+    type(window, 'trachHfFio2', '60');
+    await tick(window);
+    generateNote(window);
+    await tick(window);
+    assert.match(document.getElementById('summary').value, /HF trache - high FiO2 60%/);
+
+    // Inside a respiratory concern it joins that line, as HFNP does.
+    click(window, '#seg_resp_concern .seg-btn[data-value="true"]');
+    await tick(window);
+    generateNote(window);
+    await tick(window);
+    note = document.getElementById('summary').value;
+    assert.match(note, /Respiratory concern - HF trache - high FiO2 60%/);
+    close();
+});
+
+test('Swedish nose and Other print on the B line and score only the tracheostomy', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#oxMod .select-btn[data-value="Trache"]');
+    click(window, '#tracheType .select-btn[data-value="Laryngectomy"]');
+    click(window, '#tracheStatus .select-btn[data-value="Stable"]');
+    // Offered for a laryngectomy too.
+    click(window, '#tracheInterface .select-btn[data-value="HME"]');
+    await tick(window);
+    assert.equal(document.getElementById('b_device').value, 'Swedish nose');
+    assert.equal(document.getElementById('catText').textContent, 'CAT 2');
+    generateNote(window);
+    await tick(window);
+    let note = document.getElementById('summary').value;
+    assert.match(note, /^B: .*Swedish nose/m);
+    assert.ok(!/FiO2/.test(note), note);
+
+    click(window, '#tracheInterface .select-btn[data-value="Other"]');
+    assert.equal(document.querySelector('.trachOtherOnly').style.display, 'block');
+    assert.equal(document.querySelector('.trachHfOnly').style.display, 'none');
+    type(window, 'trachOther_note', 'Stoma mask 6L 28%');
+    await tick(window);
+    assert.equal(document.getElementById('b_device').value, 'Stoma mask 6L 28%');
+    assert.equal(document.getElementById('catText').textContent, 'CAT 2');
+    close();
+});
+
+test('typing an HF trache into the device box stays on the trache, not HFNP', async () => {
+    const { window, document, close } = await loadTool();
+    type(window, 'b_device', 'HF trache 40%/50L');
+    await tick(window);
+    assert.ok(document.querySelector('#oxMod .select-btn[data-value="Trache"]').classList.contains('active'));
+    assert.ok(document.querySelector('#tracheInterface .select-btn[data-value="HF"]').classList.contains('active'));
+    assert.equal(document.getElementById('trachHfFio2').value, '40');
+    assert.equal(document.getElementById('trachHfFlow').value, '50');
+    assert.equal(document.getElementById('b_device').value, 'HF trache 40%/50L');
+
+    type(window, 'b_device', 'Swedish nose');
+    await tick(window);
+    assert.ok(document.querySelector('#tracheInterface .select-btn[data-value="HME"]').classList.contains('active'));
+    close();
+});
+
+test('High Flow on the ADDS calculator keeps a trache patient on the trache', async () => {
+    const { window, document, close } = await loadTool();
+    click(window, '#oxMod .select-btn[data-value="Trache"]');
+    await tick(window);
+    click(window, '.o2-chip[data-val="40%"]');
+    await tick(window);
+    assert.ok(document.querySelector('#oxMod .select-btn[data-value="Trache"]').classList.contains('active'));
+    assert.ok(document.querySelector('#tracheInterface .select-btn[data-value="HF"]').classList.contains('active'));
+    assert.equal(document.getElementById('trachHfFio2').value, '40');
+    close();
+});

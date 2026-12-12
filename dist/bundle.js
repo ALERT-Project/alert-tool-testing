@@ -271,6 +271,9 @@
     "npFlow",
     "hfnpFio2",
     "hfnpFlow",
+    "trachHfFio2",
+    "trachHfFlow",
+    "trachOther_note",
     "nivFio2",
     "nivPeep",
     "nivPs",
@@ -457,6 +460,7 @@
     "electrolyteConcern",
     "tracheType",
     "tracheStatus",
+    "tracheInterface",
     "intubatedReason",
     "dialysis_type"
   ];
@@ -479,6 +483,7 @@
     "npFlow",
     "oxMod",
     "tracheStatus",
+    "tracheInterface",
     "ptAge",
     "icuLos",
     // demographics
@@ -792,6 +797,11 @@
       oxygen.parts.push(fio2Val >= 60 ? `HFNP - high FiO2 ${s.hfnpFio2 || ""}%` : `HFNP - FiO2 ${s.hfnpFio2 || ""}%`);
       oxygen.red = true;
       oxygen.id = "oxMod";
+    } else if (s.oxMod === "Trache" && s.tracheInterface === "HF") {
+      const fio2Val = num(s.trachHfFio2);
+      oxygen.parts.push(fio2Val >= 60 ? `HF trache - high FiO2 ${s.trachHfFio2 || ""}%` : `HF trache - FiO2 ${s.trachHfFio2 || ""}%`);
+      oxygen.red = true;
+      oxygen.id = "tracheInterface";
     } else if (s.oxMod === "NIV") {
       const fio2Val = num(s.nivFio2);
       oxygen.parts.push(fio2Val >= 60 ? `NIV - high FiO2 ${s.nivFio2 || ""}%` : `NIV - FiO2 ${s.nivFio2 || ""}%`);
@@ -1344,6 +1354,11 @@
       else if (mode === "NP") devStr = s.npFlow ? `${s.npFlow}LNP` : "NP";
       else if (mode === "HFNP") devStr = `HFNP ${s.hfnpFio2 || ""}%/${s.hfnpFlow || ""}L`;
       else if (mode === "NIV") devStr = `NIV ${s.nivFio2 || ""}%`;
+      else if (mode === "Trache") {
+        if (s.tracheInterface === "HF") devStr = `HF trache ${s.trachHfFio2 || ""}%/${s.trachHfFlow || ""}L`;
+        else if (s.tracheInterface === "HME") devStr = "Swedish nose";
+        else if (s.tracheInterface === "Other") devStr = (s.trachOther_note || "").trim();
+      }
       oxDevInput.value = devStr;
     }
     const airwayInput = $("airway_a");
@@ -1911,10 +1926,17 @@
     hide(".hfnpOnly");
     hide(".nivOnly");
     hide(".tracheOnly");
+    hide(".trachHfOnly");
+    hide(".trachOtherOnly");
     if (mod === "NP") show(".npOnly");
     if (mod === "HFNP") show(".hfnpOnly");
     if (mod === "NIV") show(".nivOnly");
-    if (mod === "Trache") show(".tracheOnly");
+    if (mod === "Trache") {
+      show(".tracheOnly");
+      const iface = $("tracheInterface")?.querySelector(".select-btn.active")?.dataset.value;
+      if (iface === "HF") show(".trachHfOnly");
+      if (iface === "Other") show(".trachOtherOnly");
+    }
   }
   function toggleInfusionsBox() {
     const w = $("infusions_wrapper");
@@ -3976,8 +3998,21 @@
         let selectedMode = null;
         let selectedFlow = null;
         let selectedFiO2 = null;
+        let selectedInterface = null;
+        const onTrache = document.querySelector("#oxMod .select-btn.active")?.dataset.value === "Trache";
+        const trachHigh = onTrache && !/np|nasal|prong/.test(lowerVal) && (lowerVal.includes("%") || lowerVal.includes("l/") || /\bhf\b|high flow/.test(lowerVal));
         if (lowerVal === "ra" || lowerVal === "room air") {
           selectedMode = "RA";
+        } else if (trachHigh || lowerVal.includes("trache") || lowerVal.includes("swedish") || /\bhme\b/.test(lowerVal)) {
+          selectedMode = "Trache";
+          if (lowerVal.includes("swedish") || /\bhme\b/.test(lowerVal)) selectedInterface = "HME";
+          else if (trachHigh || /\bhf\b|high flow/.test(lowerVal)) {
+            selectedInterface = "HF";
+            const fio2 = val.match(/(\d+)\s*%/);
+            if (fio2) selectedFiO2 = fio2[1];
+            const flow = val.match(/(\d+)\s*L\b/i);
+            if (flow) selectedFlow = flow[1];
+          }
         } else if (lowerVal.includes("hfnp") || lowerVal.includes("high flow") || lowerVal.includes("l/") || lowerVal.includes("%")) {
           selectedMode = "HFNP";
           const parts = lowerVal.split("/");
@@ -3991,14 +4026,27 @@
           if (flowMatch) selectedFlow = flowMatch[1];
         } else if (lowerVal.includes("niv")) {
           selectedMode = "NIV";
-        } else if (lowerVal.includes("trache")) {
-          selectedMode = "Trache";
         }
         if (selectedMode) {
           const oxModBtn = document.querySelector(`#oxMod .select-btn[data-value="${selectedMode}"]`);
           if (oxModBtn && !oxModBtn.classList.contains("active")) {
             oxModBtn.click();
           }
+        }
+        if (selectedInterface) {
+          const ifBtn = document.querySelector(`#tracheInterface .select-btn[data-value="${selectedInterface}"]`);
+          if (ifBtn && !ifBtn.classList.contains("active")) ifBtn.click();
+          if (selectedInterface === "HF") {
+            [["trachHfFio2", selectedFiO2], ["trachHfFlow", selectedFlow]].forEach(([id, v]) => {
+              const el = $(id);
+              if (el && v) {
+                el.value = v;
+                el.dispatchEvent(new Event("input"));
+              }
+            });
+          }
+          devInput.value = val;
+          devInput.dataset.manual = "true";
         }
         if (selectedFlow && selectedMode === "NP") {
           const npFlowInput = document.getElementById("npFlow");
@@ -4369,7 +4417,7 @@
         btn.addEventListener("click", () => {
           group.querySelectorAll(".select-btn").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
-          if (["oxMod", "tracheType", "tracheStatus"].includes(group.id)) {
+          if (["oxMod", "tracheType", "tracheStatus", "tracheInterface"].includes(group.id)) {
             const devEl = $("b_device");
             if (devEl) devEl.dataset.manual = "false";
             const airwayEl = $("airway_a");

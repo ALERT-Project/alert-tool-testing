@@ -461,10 +461,16 @@ export function toggleOxyFields() {
     const show = (cls) => document.querySelectorAll(cls).forEach(e => e.style.display = 'block');
     const hide = (cls) => document.querySelectorAll(cls).forEach(e => e.style.display = 'none');
     hide('.npOnly'); hide('.hfnpOnly'); hide('.nivOnly'); hide('.tracheOnly');
+    hide('.trachHfOnly'); hide('.trachOtherOnly');
     if (mod === 'NP') show('.npOnly');
     if (mod === 'HFNP') show('.hfnpOnly');
     if (mod === 'NIV') show('.nivOnly');
-    if (mod === 'Trache') show('.tracheOnly');
+    if (mod === 'Trache') {
+        show('.tracheOnly');
+        const iface = $('tracheInterface')?.querySelector('.select-btn.active')?.dataset.value;
+        if (iface === 'HF') show('.trachHfOnly');
+        if (iface === 'Other') show('.trachOtherOnly');
+    }
 }
 
 export function toggleInfusionsBox() {

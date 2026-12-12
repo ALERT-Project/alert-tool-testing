@@ -74,7 +74,7 @@ export const comorbMap = {
 
 export const staticInputs = [
     'reviewTime', 'reviewerInitials', 'quickNotes', 'ptName', 'ptMrn', 'ptAge', 'ptWeight', 'ptWard', 'ptBed', 'spo2_target', 'ptWardOther', 'ptAdmissionReason', 'icuSummary', 'icuLos', 'stepdownDate', 'stepdownTime',
-    'npFlow', 'hfnpFio2', 'hfnpFlow', 'nivFio2', 'nivPeep', 'nivPs', 'override', 'overrideNote', 'addsManual', 'addsOverrideNote',
+    'npFlow', 'hfnpFio2', 'hfnpFlow', 'trachHfFio2', 'trachHfFlow', 'trachOther_note', 'nivFio2', 'nivPeep', 'nivPs', 'override', 'overrideNote', 'addsManual', 'addsOverrideNote',
     'trache_details_note', 'mods_score', 'mods_details', 'airway_a', 'a_comment', 'b_rr', 'b_spo2', 'b_device', 'b_wob', 'b_cough', 'b_comment',
     'c_hr', 'c_hr_rhythm', 'c_nibp', 'c_cr', 'c_perf', 'c_comment', 'd_alert', 'd_pain', 'd_comment', 'e_temp', 'e_bsl', 'e_fluid', 'e_uop', 'e_comment', 'atoe_adds',
     'ae_mobility', 'ae_diet', 'ae_bowels', 'bowel_date',
@@ -133,7 +133,7 @@ export const SWALLOW_ACTIONS = [
 // that does not exist - so it never saved and was lost on every refresh.
 export const selectInputs = [
     'oxMod', 'dyspneaConcern', 'neuroConcern', 'neuroType', 'electrolyteConcern',
-    'tracheType', 'tracheStatus', 'intubatedReason', 'dialysis_type'
+    'tracheType', 'tracheStatus', 'tracheInterface', 'intubatedReason', 'dialysis_type'
 ];
 
 export const deviceTypes = ['CVC', 'PICC', 'Other CVAD', 'PIVC', 'Arterial Line', 'Enteral Tube', 'IDC', 'Pacing Wire', 'Drain', 'Wound', 'Vascath', 'Tracheostomy', 'Other Device'];
@@ -162,7 +162,7 @@ export const QUICK_REVIEW_SCORING_IDS = [
     'b_rr', 'b_spo2', 'c_hr', 'c_nibp', 'e_temp',
     // Oxygen delivery: a flow rate and an FiO2 are measured numbers like any other, and a new
     // tracheostomy is a recorded fact rather than a judgement.
-    'npFlow', 'oxMod', 'tracheStatus',
+    'npFlow', 'oxMod', 'tracheStatus', 'tracheInterface',
     'ptAge', 'icuLos',      // demographics
     'bl_plts', 'bl_lac_review', 'bl_cr_review', 'bl_crp', 'e_bsl',
     'electrolyteConcern',   // fires from K/Na/Mg/PO4 numbers when no gate is set

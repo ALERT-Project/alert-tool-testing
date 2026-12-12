@@ -557,8 +557,25 @@ function initialize() {
             let selectedFlow = null;
             let selectedFiO2 = null;
 
+            // A trache interface first: "HF trache 40%/50L" has the % and L/ the HFNP test looks
+            // for, and read as HFNP it took a tracheostomy patient off the trache.
+            // A patient already on Trache / Lary given a bare FiO2 or flow - from the ADDS
+            // calculator's High Flow, say - is on a trache connector. Only a value that names NP
+            // moves them to HFNP.
+            let selectedInterface = null;
+            const onTrache = document.querySelector('#oxMod .select-btn.active')?.dataset.value === 'Trache';
+            const trachHigh = onTrache && !/np|nasal|prong/.test(lowerVal)
+                && (lowerVal.includes('%') || lowerVal.includes('l/') || /\bhf\b|high flow/.test(lowerVal));
             if (lowerVal === 'ra' || lowerVal === 'room air') {
                 selectedMode = 'RA';
+            } else if (trachHigh || lowerVal.includes('trache') || lowerVal.includes('swedish') || /\bhme\b/.test(lowerVal)) {
+                selectedMode = 'Trache';
+                if (lowerVal.includes('swedish') || /\bhme\b/.test(lowerVal)) selectedInterface = 'HME';
+                else if (trachHigh || /\bhf\b|high flow/.test(lowerVal)) {
+                    selectedInterface = 'HF';
+                    const fio2 = val.match(/(\d+)\s*%/); if (fio2) selectedFiO2 = fio2[1];
+                    const flow = val.match(/(\d+)\s*L\b/i); if (flow) selectedFlow = flow[1];
+                }
             } else if (lowerVal.includes('hfnp') || lowerVal.includes('high flow') || lowerVal.includes('l/') || lowerVal.includes('%')) {
                 selectedMode = 'HFNP';
                 const parts = lowerVal.split('/');
@@ -572,8 +589,6 @@ function initialize() {
                 if (flowMatch) selectedFlow = flowMatch[1];
             } else if (lowerVal.includes('niv')) {
                 selectedMode = 'NIV';
-            } else if (lowerVal.includes('trache')) {
-                selectedMode = 'Trache';
             }
 
             // Click the appropriate oxygen mode button in the Respiratory Gate
@@ -582,6 +597,20 @@ function initialize() {
                 if (oxModBtn && !oxModBtn.classList.contains('active')) {
                     oxModBtn.click();
                 }
+            }
+            if (selectedInterface) {
+                const ifBtn = document.querySelector(`#tracheInterface .select-btn[data-value="${selectedInterface}"]`);
+                if (ifBtn && !ifBtn.classList.contains('active')) ifBtn.click();
+                if (selectedInterface === 'HF') {
+                    [['trachHfFio2', selectedFiO2], ['trachHfFlow', selectedFlow]].forEach(([id, v]) => {
+                        const el = $(id);
+                        if (el && v) { el.value = v; el.dispatchEvent(new Event('input')); }
+                    });
+                }
+                // The clicks hand b_device back to the tool, which would rewrite it mid-typing.
+                // It was typed, so it stays as typed.
+                devInput.value = val;
+                devInput.dataset.manual = 'true';
             }
 
             // Set NP flow if applicable
@@ -984,7 +1013,7 @@ function initialize() {
                 group.querySelectorAll('.select-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
 
-                if (['oxMod', 'tracheType', 'tracheStatus'].includes(group.id)) {
+                if (['oxMod', 'tracheType', 'tracheStatus', 'tracheInterface'].includes(group.id)) {
                     const devEl = $('b_device');
                     if (devEl) devEl.dataset.manual = 'false';
                     const airwayEl = $('airway_a');

@@ -365,6 +365,12 @@ export function evaluateRisks(s, ctx = {}) {
         const fio2Val = num(s.hfnpFio2);
         oxygen.parts.push(fio2Val >= 60 ? `HFNP - high FiO2 ${s.hfnpFio2 || ''}%` : `HFNP - FiO2 ${s.hfnpFio2 || ''}%`);
         oxygen.red = true; oxygen.id = 'oxMod';
+    } else if (s.oxMod === 'Trache' && s.tracheInterface === 'HF') {
+        // High flow through a trache connector is high flow: the same line and weight as HFNP.
+        // Its own id, because 'oxMod' already names the tracheostomy line below.
+        const fio2Val = num(s.trachHfFio2);
+        oxygen.parts.push(fio2Val >= 60 ? `HF trache - high FiO2 ${s.trachHfFio2 || ''}%` : `HF trache - FiO2 ${s.trachHfFio2 || ''}%`);
+        oxygen.red = true; oxygen.id = 'tracheInterface';
     } else if (s.oxMod === 'NIV') {
         const fio2Val = num(s.nivFio2);
         oxygen.parts.push(fio2Val >= 60 ? `NIV - high FiO2 ${s.nivFio2 || ''}%` : `NIV - FiO2 ${s.nivFio2 || ''}%`);

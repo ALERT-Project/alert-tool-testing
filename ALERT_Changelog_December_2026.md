@@ -1,12 +1,22 @@
-# Since A9.4: Swallow box (10 December 2026)
+# Since A9.4: Swallow box and trache interfaces (10-12 December 2026)
 
 ### 🥄 Swallow has its own box
 
-* **New Swallow box in Risk Assessment**, next to Respiratory: **Cleared / Not yet assessed / Concerns**. It used to be "Poor Swallow?" inside the respiratory drawer, which was only seen once a respiratory concern had been raised. Aspiration readmissions this year were in patients who looked fine from a respiratory point of view.
-* **Only Concerns scores** (amber, the same weight the old toggle had). Not yet assessed never scores and is never written in the note, because it can't be told apart from an oversight. Only the actions you press under it print. If the box is left blank, nothing about swallow goes in the note.
-* **Optional actions** appear for Not yet assessed or Concerns: SP referred (Concerns only), NBM, modified diet/fluids, upright for intake, supervised meals, oral intake only when alert, plus a free-text details box. Only the ones you press go in the note, e.g. `Swallow: concerns - SP referred, upright for intake`.
+* **New Swallow box in Risk Assessment**, next to Respiratory: **Not yet assessed / Concerns**. It used to be "Poor Swallow?" inside the respiratory drawer, which was only seen once a respiratory concern had been raised. Aspiration readmissions this year were in patients who looked fine from a respiratory point of view. There is no Cleared option: a cleared swallow is the default and needs nothing in the note.
+* **Only Concerns scores** (amber, the same weight the old toggle had). It is written as a risk, with the actions pressed and any details in brackets, e.g. `Swallow concern - aspiration risk (SP referred, upright for intake)`.
+* **Not yet assessed never scores and is never written as such**, because it can't be told apart from an oversight. Actions pressed under it go under **Patient Factors**, e.g. `Swallow: NBM, upright for intake`. If nothing is pressed, or the box is left blank, nothing about swallow goes in the note.
+* **Swallow is no longer written under A-E.**
+* **Optional actions** appear for Not yet assessed or Concerns: SP referred (Concerns only), NBM, modified diet/fluids, upright for intake, supervised meals, oral intake only when alert, plus a free-text details box.
 * **The Risk Assessment boxes are now two wide** instead of three, so each box and its drawer has more room.
 * A swallow concern in the last note comes back on the Swallow box, carried forward like the other concerns. The last reviewer's actions are not carried.
+
+### 🫁 Trache / Lary: what's attached
+
+* **New row under Trache / Lary: HF Trache Connector / Swedish Nose / Other.** Shown for laryngectomies too.
+* **HF Trache Connector** has the same FiO2 and Flow boxes as HFNP and scores the same way (CAT 1; "high FiO2" at 60% or more), on top of the tracheostomy line. The B line reads `HF trache 40%/50L` and the risk `HF trache - FiO2 40%`.
+* **Swedish Nose** prints on the B line and scores nothing beyond the tracheostomy itself.
+* **Other** gives a box for what is attached (e.g. stoma mask 6L 28%), printed on the B line. No extra score.
+* Typing an HF trache into the oxygen device box, or choosing High Flow on the ADDS calculator for a patient already on Trache / Lary, now stays on the trache instead of switching them to HFNP.
 
 # ALERT Tool Changelog: A9.4 (6 December 2026)
 

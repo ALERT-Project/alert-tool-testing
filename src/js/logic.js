@@ -262,6 +262,11 @@ function autofillDerivedFields(s) {
         else if (mode === 'NP') devStr = s.npFlow ? `${s.npFlow}LNP` : 'NP';
         else if (mode === 'HFNP') devStr = `HFNP ${s.hfnpFio2 || ''}%/${s.hfnpFlow || ''}L`;
         else if (mode === 'NIV') devStr = `NIV ${s.nivFio2 || ''}%`;
+        else if (mode === 'Trache') {
+            if (s.tracheInterface === 'HF') devStr = `HF trache ${s.trachHfFio2 || ''}%/${s.trachHfFlow || ''}L`;
+            else if (s.tracheInterface === 'HME') devStr = 'Swedish nose';
+            else if (s.tracheInterface === 'Other') devStr = (s.trachOther_note || '').trim();
+        }
         oxDevInput.value = devStr;
     }
 

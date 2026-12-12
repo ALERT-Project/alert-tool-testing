@@ -543,6 +543,24 @@
                                         data-value="Stable">Stable</button><button class="select-btn"
                                         data-value="New">New/Unstable</button></div>
                             </div>
+                            <!-- What is on the end of the tube or stoma. HF Trache Connector is high
+                                 flow by another interface, and gives the same fields and scores
+                                 as HFNP. A Swedish nose and Other score nothing beyond the
+                                 tracheostomy line itself. Shown for laryngectomies too: an HME is
+                                 standard care on a laryngectomy stoma, and oxygen can only go to
+                                 the neck. -->
+                            <div class="col-12" style="margin-top:8px;">
+                                <div class="button-group" id="tracheInterface"><button class="select-btn"
+                                        data-value="HF">HF Trache Connector</button><button class="select-btn"
+                                        data-value="HME">Swedish Nose</button><button class="select-btn"
+                                        data-value="Other">Other</button></div>
+                            </div>
+                            <div class="col-3 trachHfOnly" style="display:none"><label>FiO2 (%)</label><input id="trachHfFio2"
+                                    type="number" step="1" /></div>
+                            <div class="col-3 trachHfOnly" style="display:none"><label>Flow (L)</label><input id="trachHfFlow"
+                                    type="number" step="1" /></div>
+                            <div class="col-12 trachOtherOnly" style="display:none"><label>What is attached</label><input
+                                    id="trachOther_note" type="text" placeholder="e.g. trache mask 6L 28%" /></div>
                             <div class="col-12">
                                 <button type="button" class="btn small detail-toggle"
                                     data-target="trache_details_wrapper">Add details</button>

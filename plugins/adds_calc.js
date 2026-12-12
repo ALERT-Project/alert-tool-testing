@@ -695,9 +695,16 @@ document.addEventListener('DOMContentLoaded', () => {
             let selectedFlow = null;
 
             // Determine which oxygen support mode and extract flow if applicable
+            // High flow on a patient already on Trache / Lary is high flow by trache connector,
+            // not HFNP - switching them to HFNP took the tracheostomy off the assessment.
+            const onTrache = document.querySelector('#oxMod .select-btn.active')?.dataset.value === 'Trache';
+            let trachHf = false;
             if (lowerVal === 'ra') {
                 selectedMode = 'RA';
-            } else if (lowerVal.includes('hfnp') || (lowerVal.includes('hf') && mode === 'hf')) {
+            } else if (lowerVal.includes('trache') || (onTrache && o2Mode === 'hf')) {
+                selectedMode = 'Trache';
+                trachHf = o2Mode === 'hf' || /\bhf\b|high flow/.test(lowerVal);
+            } else if (lowerVal.includes('hfnp') || (lowerVal.includes('hf') && o2Mode === 'hf')) {
                 selectedMode = 'HFNP';
             } else if (lowerVal.includes('np') || lowerVal.includes('nasal')) {
                 selectedMode = 'NP';
@@ -706,8 +713,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (flowMatch) selectedFlow = flowMatch[1];
             } else if (lowerVal.includes('niv')) {
                 selectedMode = 'NIV';
-            } else if (lowerVal.includes('trache')) {
-                selectedMode = 'Trache';
             }
 
             // Only open respiratory concern gate if NOT room air and NOT low-flow NP - alarm
@@ -725,6 +730,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 const oxModBtn = document.querySelector(`#oxMod .select-btn[data-value="${selectedMode}"]`);
                 if (oxModBtn && !oxModBtn.classList.contains('active')) {
                     oxModBtn.click();
+                }
+            }
+
+            if (trachHf) {
+                const ifBtn = document.querySelector('#tracheInterface .select-btn[data-value="HF"]');
+                if (ifBtn && !ifBtn.classList.contains('active')) ifBtn.click();
+                const fio2 = o2Val.match(/(\d+)\s*%/);
+                const fio2Input = document.getElementById('trachHfFio2');
+                if (fio2 && fio2Input && !fio2Input.value) {
+                    fio2Input.value = fio2[1];
+                    fio2Input.dispatchEvent(new Event('input'));
                 }
             }
 

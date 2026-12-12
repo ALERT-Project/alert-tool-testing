@@ -529,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // "RA" was found in "heart rate" and "Trache" in a tracheostomy in the reason, and a
             // patient on 2L NP or Airvo came back as previously on room air.
             const bLine = (aeText.match(/^B:[ \t]*(.*)$/m) || [])[1];
-            const o2Match = (bLine || aeText).match(/\b(RA|HFNP|HFNC|Airvo|NIV|BiPAP|CPAP|\d+\s*L\s*\/\s*\d+%|\d+\s*L\s*NP|NP\s*\d+\s*L|NP|Trache\w*)(?![A-Za-z])/i);
+            const o2Match = (bLine || aeText).match(/\b(HF trache[ \t]*\d*%?(?:[ \t]*\/[ \t]*\d+L)?|Swedish nose|RA|HFNP|HFNC|Airvo|NIV|BiPAP|CPAP|\d+\s*L\s*\/\s*\d+%|\d+\s*L\s*NP|NP\s*\d+\s*L|NP|Trache\w*)(?![A-Za-z])/i);
             if (o2Match) setPrev('prev_o2_dev', o2Match[1]);
 
             const hrMatch = aeText.match(/HR\s*(\d+s?)/i);
